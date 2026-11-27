@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import config from './config/appConfig';
 
 // Layout
 import DashboardLayout from './components/layout/DashboardLayout';
@@ -15,12 +16,18 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import UserManagement from './pages/admin/UserManagement';
 import DoctorManagement from './pages/admin/DoctorManagement';
 import DepartmentManagement from './pages/admin/DepartmentManagement';
+import BedManagement from './pages/admin/BedManagement';
 import PatientManagement from './pages/admin/PatientManagement';
 import AppointmentManagement from './pages/admin/AppointmentManagement';
 import LabManagement from './pages/admin/LabManagement';
 import ReportsSettings from './pages/admin/ReportsSettings';
 import HospitalSettings from './pages/admin/HospitalSettings';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
+
+// Super Admin Pages
+import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
+import SuperAdminAdminManagement from './pages/superadmin/SuperAdminAdminManagement';
+import SuperAdminProfilePage from './pages/superadmin/SuperAdminProfilePage';
 
 // Patient Pages
 import PatientDashboard from './pages/patient/PatientDashboard';
@@ -55,7 +62,7 @@ const RootRedirect = () => {
   const { isAuthenticated, user, loading, getDefaultRouteForRole } = useAuth();
 
   if (loading) {
-    return <LoadingSpinner fullPage text="Connecting to LifeCare Hospital terminal..." />;
+    return <LoadingSpinner fullPage text={`Connecting to ${config.hospitalName} terminal...`} />;
   }
 
   if (!isAuthenticated || !user) {
@@ -77,6 +84,20 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
+      {/* Super Admin Module */}
+      <Route
+        path="/superadmin"
+        element={
+          <ProtectedRoute allowedRoles={['superadmin']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="dashboard" element={<SuperAdminDashboard />} />
+        <Route path="admins" element={<SuperAdminAdminManagement />} />
+        <Route path="profile" element={<SuperAdminProfilePage />} />
+      </Route>
+
       {/* Admin Module */}
       <Route
         path="/admin"
@@ -90,6 +111,7 @@ function App() {
         <Route path="users" element={<UserManagement />} />
         <Route path="doctors" element={<DoctorManagement />} />
         <Route path="departments" element={<DepartmentManagement />} />
+        <Route path="beds" element={<BedManagement />} />
         <Route path="patients" element={<PatientManagement />} />
         <Route path="appointments" element={<AppointmentManagement />} />
         <Route path="laboratory" element={<LabManagement />} />

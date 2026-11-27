@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import config from '../../config/appConfig';
 import {
   MdDashboard,
   MdPeople,
@@ -15,6 +16,7 @@ import {
   MdListAlt,
   MdSettings,
   MdDomain,
+  MdHotel,
   MdLogout
 } from 'react-icons/md';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
@@ -30,6 +32,27 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
   // Role specific navigation grouped by clinical department
   const getNavSections = () => {
     switch (role) {
+      case 'superadmin':
+        return [
+          {
+            title: 'Control Center',
+            items: [
+              { name: 'Dashboard', path: '/superadmin/dashboard', icon: MdDashboard }
+            ]
+          },
+          {
+            title: 'Governance',
+            items: [
+              { name: 'Admin Management', path: '/superadmin/admins', icon: MdPeople }
+            ]
+          },
+          {
+            title: 'Account & Security',
+            items: [
+              { name: 'My Profile', path: '/superadmin/profile', icon: MdPerson }
+            ]
+          }
+        ];
       case 'admin':
         return [
           {
@@ -43,6 +66,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             items: [
               { name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital },
               { name: 'Departments', path: '/admin/departments', icon: MdDomain },
+              { name: 'Department Beds', path: '/admin/beds', icon: MdHotel },
               { name: 'Patient Directory', path: '/admin/patients', icon: MdPerson },
               { name: 'Appointments Docket', path: '/admin/appointments', icon: MdEventNote }
             ]
@@ -179,10 +203,10 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
               <HospitalBrandLogo size={32} />
               <div className="overflow-hidden leading-tight min-w-0">
                 <div className="font-bold text-sm text-white tracking-tight truncate">
-                  LifeCare Hospital
+                  {config.hospitalName}
                 </div>
                 <div className="text-[11px] font-semibold text-emerald-400 tracking-wider truncate">
-                  Management Console
+                  {role === 'superadmin' ? 'Super Admin Console' : 'Management Console'}
                 </div>
               </div>
             </div>

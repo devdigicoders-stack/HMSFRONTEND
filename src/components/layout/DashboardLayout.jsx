@@ -8,7 +8,7 @@ const DashboardLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen relative bg-[#F6FAF8]">
+    <div className="flex h-screen w-screen overflow-hidden bg-[#F6FAF8] select-none">
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
@@ -17,7 +17,7 @@ const DashboardLayout = () => {
         />
       )}
 
-      {/* Role Sidebar */}
+      {/* Role Sidebar (Fixed 100% height, independent internal scroll) */}
       <Sidebar
         mobileOpen={mobileOpen}
         closeMobile={() => setMobileOpen(false)}
@@ -25,10 +25,10 @@ const DashboardLayout = () => {
         toggleCollapsed={() => setCollapsed(!collapsed)}
       />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 transition-all duration-200">
+      {/* Main Content Area (Independent scroll container) */}
+      <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         <Topbar toggleMobile={() => setMobileOpen(!mobileOpen)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 min-w-0 max-w-full">
           <Outlet />
         </main>
       </div>

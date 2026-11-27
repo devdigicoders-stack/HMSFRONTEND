@@ -156,6 +156,22 @@ export const reportService = {
   getAuditLogs: (params) => API.get('/reports/audit-logs', { params })
 };
 
+// ==================== BED SERVICES ==================== //
+export const bedService = {
+  getBeds: (params) => API.get('/beds', { params }),
+  getDepartmentBedSummary: () => API.get('/beds/summary'),
+  getNextBedNumber: (params) => API.get('/beds/next-number', { params }),
+  createBed: (data) => API.post('/beds', data),
+  updateBed: (id, data) => API.put(`/beds/${id}`, data),
+  updateStatus: (id, statusData) => API.patch(`/beds/${id}/status`, statusData),
+  deleteBed: (id) => API.delete(`/beds/${id}`),
+  checkIn: (id, data) => API.post(`/beds/${id}/check-in`, data),
+  transfer: (id, data) => API.post(`/beds/${id}/transfer`, data),
+  checkOut: (id, data) => API.post(`/beds/${id}/check-out`, data),
+  getHistory: (id) => API.get(`/beds/${id}/history`),
+  getActiveAdmissions: () => API.get('/beds/admissions/active')
+};
+
 // ==================== HOSPITAL SETTINGS ==================== //
 export const settingService = {
   getSettings: () => API.get('/settings'),

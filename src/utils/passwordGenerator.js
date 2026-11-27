@@ -1,3 +1,5 @@
+import config from '../config/appConfig';
+
 /**
  * Utility functions for generating secure passwords and copying credentials
  */
@@ -73,11 +75,11 @@ export const formatCredentialsShare = ({
   role,
   email,
   password,
-  hospitalName = 'LifeCare Hospital'
+  hospitalName = config.hospitalName || 'Hospital Management System'
 }) => {
   const portalUrl = window?.location?.origin
     ? `${window.location.origin}/login`
-    : 'https://hospital.lifecare.internal/login';
+    : `${config.apiBaseUrl.replace(/\/api\/?$/, '')}/login`;
 
   return `🏥 *${hospitalName} - Account Credentials*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

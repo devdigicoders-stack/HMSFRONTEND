@@ -76,6 +76,8 @@ export const AuthProvider = ({ children }) => {
 
   const getDefaultRouteForRole = (role) => {
     switch (role) {
+      case 'superadmin':
+        return '/superadmin/dashboard';
       case 'admin':
         return '/admin/dashboard';
       case 'doctor':

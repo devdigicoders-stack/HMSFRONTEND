@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import config from '../../config/appConfig';
 import { patientService, userService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -933,7 +934,7 @@ const PatientManagement = () => {
                 🔑 Patient Login Credentials
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                The email and password entered below will be used by the patient to securely log in to LifeCare Hospital.
+                The email and password entered below will be used by the patient to securely log in to {config.hospitalName}.
               </div>
             </div>
 

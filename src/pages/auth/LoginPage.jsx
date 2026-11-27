@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import config from '../../config/appConfig';
 import {
   IoMailOutline,
   IoLockClosedOutline,
@@ -471,7 +472,7 @@ const LoginPage = () => {
                 letterSpacing: '-0.025em'
               }}
             >
-              LifeCare Hospital
+              {config.hospitalName}
             </div>
             <div
               style={{
@@ -482,7 +483,7 @@ const LoginPage = () => {
                 marginTop: '1px'
               }}
             >
-              Health • Care • Together
+              {config.hospitalTagline}
             </div>
           </div>
         </div>
@@ -772,7 +773,7 @@ const LoginPage = () => {
                       letterSpacing: '-0.025em'
                     }}
                   >
-                    LifeCare Hospital
+                    {config.hospitalName}
                   </div>
                   <div
                     style={{
@@ -783,7 +784,7 @@ const LoginPage = () => {
                       marginTop: '1px'
                     }}
                   >
-                    Health • Care • Together
+                    {config.hospitalTagline}
                   </div>
                 </div>
               </div>

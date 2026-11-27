@@ -59,7 +59,12 @@ const playHapticAudio = (type) => {
 
 // Physical hardware vibration for touch/mobile devices
 const triggerHardwareVibrate = (type) => {
-  if (typeof window !== 'undefined' && window.navigator && window.navigator.vibrate) {
+  if (
+    typeof window !== 'undefined' &&
+    window.navigator &&
+    typeof window.navigator.vibrate === 'function' &&
+    navigator.userActivation?.hasBeenActive
+  ) {
     try {
       if (type === 'error') {
         window.navigator.vibrate([40, 50, 40, 50, 60]);

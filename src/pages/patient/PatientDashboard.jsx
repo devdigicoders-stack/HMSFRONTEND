@@ -24,7 +24,9 @@ import {
   MdRefresh,
   MdPhone,
   MdLocationOn,
-  MdCalendarMonth
+  MdCalendarMonth,
+  MdHotel,
+  MdMeetingRoom
 } from 'react-icons/md';
 import {
   IoCalendarOutline,
@@ -34,7 +36,9 @@ import {
   IoCloseCircleOutline,
   IoCheckmarkDoneCircleOutline,
   IoPrintOutline,
-  IoFlaskOutline
+  IoFlaskOutline,
+  IoSwapHorizontalOutline,
+  IoCheckmarkCircle
 } from 'react-icons/io5';
 
 const PatientDashboard = () => {
@@ -262,11 +266,14 @@ const PatientDashboard = () => {
   const assignedDoctors = dashboardData?.assignedDoctors || [];
   const recentLabReports = dashboardData?.recentLabReports || [];
 
+  const activeBed = dashboardData?.activeBed;
+  const admissionHistory = dashboardData?.admissionHistory || [];
+
   return (
     <div>
       <PageHeader
         title={`Welcome back, ${user?.name || 'Patient'}`}
-        subtitle="Access your verified medical consultations, laboratory reports, and healthcare providers"
+        subtitle="Access your verified medical consultations, assigned room & bed coordinates, and healthcare providers"
         actionButton={
           <div className="d-flex gap-2">
             <button
@@ -284,6 +291,100 @@ const PatientDashboard = () => {
           </div>
         }
       />
+
+      {/* ACTIVE HOSPITAL BED & INPATIENT ROOM TRACKER */}
+      {activeBed ? (
+        <div className="mb-4">
+          <div
+            className="p-3 p-md-4 rounded-3"
+            style={{
+              background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 50%, #14B8A6 100%)',
+              color: '#FFFFFF',
+              boxShadow: '0 10px 25px -5px rgba(13, 148, 136, 0.35)',
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
+            <div className="row align-items-center g-3">
+              <div className="col-12 col-md-7">
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <span
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '20px',
+                      fontSize: '0.75rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase'
+                    }}
+                  >
+                    ● Currently Admitted Inpatient
+                  </span>
+                  <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
+                    Since {new Date(activeBed.admissionDate || activeBed.checkInTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                </div>
+
+                <div className="d-flex align-items-baseline gap-3 mb-1">
+                  <h3 style={{ margin: 0, fontWeight: 900, fontSize: '1.75rem', letterSpacing: '-0.02em' }}>
+                    Bed {activeBed.bedNumber}
+                  </h3>
+                  <span style={{ fontSize: '1.05rem', fontWeight: 600, opacity: 0.95 }}>
+                    {activeBed.wardType}
+                  </span>
+                </div>
+
+                <div style={{ fontSize: '0.88rem', opacity: 0.92, marginTop: '4px' }}>
+                  🏥 <b>Department:</b> {activeBed.department?.name || 'Inpatient Care'} ({activeBed.department?.code || 'BLOCK'})
+                  {activeBed.roomNumber && <span> • <b>Room:</b> {activeBed.roomNumber}</span>}
+                  {activeBed.floor && <span> • <b>Floor:</b> {activeBed.floor}</span>}
+                </div>
+
+                {activeBed.attendingDoctor && (
+                  <div style={{ fontSize: '0.84rem', opacity: 0.9, marginTop: '6px' }}>
+                    👨‍⚕️ <b>Attending Doctor:</b> Dr. {activeBed.attendingDoctor?.name || 'Physician Incharge'}
+                  </div>
+                )}
+              </div>
+
+              <div className="col-12 col-md-5 text-md-end">
+                <div
+                  className="d-inline-block text-start p-3 rounded-2"
+                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.14)', backdropFilter: 'blur(8px)', minWidth: 200 }}
+                >
+                  <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', opacity: 0.85, fontWeight: 700 }}>
+                    Inpatient Rate & Schedule
+                  </div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '2px' }}>
+                    ₹{activeBed.dailyCharge?.toLocaleString('en-IN') || '0'}<span style={{ fontSize: '0.8rem', fontWeight: 500 }}>/day</span>
+                  </div>
+                  {activeBed.expectedCheckOutTime && (
+                    <div style={{ fontSize: '0.75rem', opacity: 0.9, marginTop: '4px' }}>
+                      Exp. Discharge: {new Date(activeBed.expectedCheckOutTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* If patient had transfer history */}
+            {admissionHistory.length > 1 && (
+              <div
+                className="mt-3 pt-3 d-flex align-items-center gap-2"
+                style={{ borderTop: '1px solid rgba(255, 255, 255, 0.2)', fontSize: '0.8rem' }}
+              >
+                <IoSwapHorizontalOutline size={16} />
+                <span>
+                  Room Transfer History: Transferred from{' '}
+                  <b>{admissionHistory[0]?.transferredFromBedNumber || 'Previous Room'}</b>{' '}
+                  ({admissionHistory[0]?.transferReason || 'Condition transition'})
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {/* Real-time Metric Statistics Cards */}
       <div className="row g-3 mb-4">
