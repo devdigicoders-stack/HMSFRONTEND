@@ -23,10 +23,16 @@ import LabManagement from './pages/admin/LabManagement';
 import ReportsSettings from './pages/admin/ReportsSettings';
 import HospitalSettings from './pages/admin/HospitalSettings';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
+import AdminQuotaTrackingPage from './pages/admin/AdminQuotaTrackingPage';
 
 // Super Admin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
 import SuperAdminAdminManagement from './pages/superadmin/SuperAdminAdminManagement';
+import SuperAdminCreateAdminPage from './pages/superadmin/SuperAdminCreateAdminPage';
+import SuperAdminAdminTrackingPage from './pages/superadmin/SuperAdminAdminTrackingPage';
+import SuperAdminQuotaRequestsPage from './pages/superadmin/SuperAdminQuotaRequestsPage';
+import SuperAdminReportsPage from './pages/superadmin/SuperAdminReportsPage';
+import SuperAdminAuditLogsPage from './pages/superadmin/SuperAdminAuditLogsPage';
 import SuperAdminProfilePage from './pages/superadmin/SuperAdminProfilePage';
 
 // Patient Pages
@@ -95,6 +101,12 @@ function App() {
       >
         <Route path="dashboard" element={<SuperAdminDashboard />} />
         <Route path="admins" element={<SuperAdminAdminManagement />} />
+        <Route path="admins/create" element={<SuperAdminCreateAdminPage />} />
+        <Route path="admins/:id/edit" element={<SuperAdminCreateAdminPage />} />
+        <Route path="admins/:id/tracking" element={<SuperAdminAdminTrackingPage />} />
+        <Route path="quota-requests" element={<SuperAdminQuotaRequestsPage />} />
+        <Route path="reports" element={<SuperAdminReportsPage />} />
+        <Route path="audit-logs" element={<SuperAdminAuditLogsPage />} />
         <Route path="profile" element={<SuperAdminProfilePage />} />
       </Route>
 
@@ -116,6 +128,7 @@ function App() {
         <Route path="appointments" element={<AppointmentManagement />} />
         <Route path="laboratory" element={<LabManagement />} />
         <Route path="reports" element={<ReportsSettings />} />
+        <Route path="quota-requests" element={<AdminQuotaTrackingPage />} />
         <Route path="settings" element={<HospitalSettings />} />
         <Route path="profile" element={<AdminProfilePage />} />
       </Route>

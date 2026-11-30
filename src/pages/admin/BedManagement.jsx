@@ -8,6 +8,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -71,6 +72,7 @@ const BedManagement = () => {
   const [selectedBed, setSelectedBed] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null, danger: false });
+  const [quotaExceededModal, setQuotaExceededModal] = useState(null);
 
   // Bed Stay History List
   const [bedHistoryList, setBedHistoryList] = useState([]);
@@ -248,6 +250,16 @@ const BedManagement = () => {
       fetchBeds();
       fetchSummary();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setShowAddModal(false);
+        setQuotaExceededModal({
+          resourceType: 'beds',
+          resourceLabel: 'Hospital Beds',
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Failed to create bed');
     } finally {
       setSubmitting(false);
@@ -1688,6 +1700,22 @@ const BedManagement = () => {
         onConfirm={confirmDialog.onConfirm}
         onClose={() => setConfirmDialog({ isOpen: false, title: '', message: '', onConfirm: null, danger: false })}
       />
+
+      {/* Quota Exceeded Request Modal */}
+      {quotaExceededModal && (
+        <RequestQuotaModal
+          isOpen={!!quotaExceededModal}
+          onClose={() => setQuotaExceededModal(null)}
+          resourceType={quotaExceededModal.resourceType}
+          resourceLabel={quotaExceededModal.resourceLabel}
+          currentLimit={quotaExceededModal.currentLimit}
+          currentUsage={quotaExceededModal.currentUsage}
+          onSuccess={() => {
+            fetchBeds();
+            fetchSummary();
+          }}
+        />
+      )}
     </div>
   );
 };

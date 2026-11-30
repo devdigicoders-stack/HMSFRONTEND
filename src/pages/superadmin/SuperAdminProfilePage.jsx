@@ -89,7 +89,7 @@ const SuperAdminProfilePage = () => {
 
     try {
       setSavingProfile(true);
-      const res = await userService.updateProfile({
+      const res = await userService.updateMyProfile({
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim()

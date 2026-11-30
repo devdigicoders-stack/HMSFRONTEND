@@ -395,14 +395,15 @@ const UserManagement = () => {
     },
     {
       header: 'Administrative Actions',
+      align: 'right',
       render: (u) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
           <button
             type="button"
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="View Full Profile Dossier"
             onClick={() => setProfileUserId(u._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', whiteSpace: 'nowrap' }}
           >
             <IoInformationCircleOutline size={15} color="#0284C7" /> View
           </button>
@@ -422,7 +423,7 @@ const UserManagement = () => {
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="Reset Password"
             onClick={() => setResetPasswordUser(u)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', color: '#B91C1C' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
           >
             <IoKeyOutline size={14} /> Password
           </button>
@@ -439,7 +440,7 @@ const UserManagement = () => {
             className="btn btn-sm btn-outline-danger border d-inline-flex align-items-center"
             title="Delete User Account"
             onClick={() => setDeleteConfirmUser(u)}
-            style={{ padding: '0.25rem 0.45rem', fontSize: '0.76rem' }}
+            style={{ padding: '0.25rem 0.45rem', fontSize: '0.76rem', whiteSpace: 'nowrap' }}
           >
             <IoTrashOutline size={14} />
           </button>
@@ -467,8 +468,7 @@ const UserManagement = () => {
           { key: 'all', label: 'All Users', icon: IoPeopleOutline },
           { key: 'doctor', label: 'Doctors', icon: IoMedkitOutline },
           { key: 'patient', label: 'Patients', icon: IoPeopleOutline },
-          { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline },
-          { key: 'admin', label: 'Administrators', icon: IoShieldCheckmarkOutline }
+          { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline }
         ].map((filter) => {
           const Icon = filter.icon;
           const isActive = roleFilter === filter.key;
@@ -530,7 +530,6 @@ const UserManagement = () => {
               <option value="doctor">Doctors Only</option>
               <option value="patient">Patients Only</option>
               <option value="lab">Lab Staff Only</option>
-              <option value="admin">Administrators Only</option>
             </select>
           </div>
 
@@ -579,6 +578,10 @@ const UserManagement = () => {
             columns={columns}
             data={users}
             loading={loading}
+            page={page}
+            limit={limit}
+            total={total}
+            onPageChange={(p) => setPage(p)}
             emptyMessage="No hospital users match your criteria."
           />
         ) : loading ? (

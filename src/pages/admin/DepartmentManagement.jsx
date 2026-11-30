@@ -8,6 +8,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import {
   IoBusinessOutline,
   IoAddOutline,
@@ -40,6 +41,7 @@ const DepartmentManagement = () => {
   // Add Department State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
+  const [quotaExceededModal, setQuotaExceededModal] = useState(null);
   const [newDept, setNewDept] = useState({
     name: '',
     code: '',
@@ -132,6 +134,16 @@ const DepartmentManagement = () => {
       });
       fetchDepartments();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setIsAddModalOpen(false);
+        setQuotaExceededModal({
+          resourceType: 'departments',
+          resourceLabel: 'Clinical Departments',
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Error creating department.', {
         title: 'Creation Failed'
       });
@@ -828,6 +840,21 @@ const DepartmentManagement = () => {
         confirmText="Delete Department"
         confirmVariant="danger"
       />
+
+      {/* Quota Exceeded Request Modal */}
+      {quotaExceededModal && (
+        <RequestQuotaModal
+          isOpen={!!quotaExceededModal}
+          onClose={() => setQuotaExceededModal(null)}
+          resourceType={quotaExceededModal.resourceType}
+          resourceLabel={quotaExceededModal.resourceLabel}
+          currentLimit={quotaExceededModal.currentLimit}
+          currentUsage={quotaExceededModal.currentUsage}
+          onSuccess={() => {
+            fetchDepartments();
+          }}
+        />
+      )}
     </div>
   );
 };

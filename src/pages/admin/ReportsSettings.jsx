@@ -3,25 +3,42 @@ import { reportService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
+import StatCard from '../../components/common/StatCard';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { AreaChartCard, DonutChartCard, BarChartCard } from '../../components/common/DashboardCharts';
 import {
-  IoDownloadOutline,
-  IoFilterOutline,
-  IoSettingsOutline,
-  IoShieldCheckmarkOutline,
-  IoTimeOutline,
-  IoCalendarOutline,
-  IoSearchOutline,
+  MdPeople,
+  MdLocalHospital,
+  MdBiotech,
+  MdEventNote,
+  MdHotel,
+  MdDomain,
+  MdBarChart,
+  MdHistory,
+  MdDownload,
+  MdRefresh,
+  MdCheckCircle,
+  MdPendingActions
+} from 'react-icons/md';
+import {
   IoDocumentTextOutline,
-  IoInformationCircleOutline,
-  IoKeyOutline
+  IoShieldCheckmarkOutline,
+  IoFilterOutline,
+  IoSearchOutline,
+  IoCalendarOutline,
+  IoDownloadOutline,
+  IoStatsChartOutline
 } from 'react-icons/io5';
-import config from '../../config/appConfig';
 
 const ReportsSettings = () => {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('reports'); // 'reports' | 'audit'
+  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'export' | 'audit'
+
+  // Admin Dashboard Overview Analytics
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(true);
 
   // Report Generator State
   const [reportType, setReportType] = useState('appointments');
@@ -39,26 +56,24 @@ const ReportsSettings = () => {
   const [auditSearch, setAuditSearch] = useState('');
   const [auditLoading, setAuditLoading] = useState(false);
 
-  // Generate Report
-  const handleGenerateReport = async (e) => {
-    if (e) e.preventDefault();
-    setReportLoading(true);
+  // Fetch full live admin analytics
+  const fetchDashboardAnalytics = async () => {
     try {
-      const res = await reportService.getSummary({
-        reportType,
-        startDate,
-        endDate
-      });
-      setReportData(res.data.data);
-      toast.success('Clinical operational report compiled.', { title: 'Report Ready' });
+      setLoadingAnalytics(true);
+      const res = await reportService.getAdminDashboard();
+      setDashboardData(res.data);
     } catch (err) {
-      toast.error('Failed to compile filtered report.', { title: 'Error' });
+      toast.error('Failed to compile hospital enterprise analytics.');
     } finally {
-      setReportLoading(false);
+      setLoadingAnalytics(false);
     }
   };
 
-  // Fetch Audit Logs
+  useEffect(() => {
+    fetchDashboardAnalytics();
+  }, []);
+
+  // Fetch Audit Logs when audit tab active
   const fetchAuditLogs = async () => {
     setAuditLoading(true);
     try {
@@ -71,7 +86,7 @@ const ReportsSettings = () => {
       setAuditLogs(res.data.logs || []);
       setAuditTotal(res.data.total || 0);
     } catch (err) {
-      toast.error('Failed to fetch system audit logs.', { title: 'Audit Log Error' });
+      toast.error('Failed to fetch system audit logs.');
     } finally {
       setAuditLoading(false);
     }
@@ -83,7 +98,45 @@ const ReportsSettings = () => {
     }
   }, [activeTab, auditPage, auditActionFilter, auditRoleFilter]);
 
-  // Export Report to CSV
+  // Generate Filtered Report
+  const handleGenerateReport = async (e) => {
+    if (e) e.preventDefault();
+    setReportLoading(true);
+    try {
+      const res = await reportService.getSummary({
+        reportType,
+        startDate,
+        endDate
+      });
+      setReportData(res.data.data);
+      toast.success('Clinical operational report compiled.', { title: 'Report Ready' });
+    } catch (err) {
+      toast.error('Failed to compile filtered report.');
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  // Export Full Analytics CSV
+  const handleExportAnalyticsCSV = () => {
+    const stats = dashboardData?.stats || {};
+    const headers = ['Metric', 'Count / Value', 'Operational Domain'];
+    const rows = [
+      ['Total Registered Patients', stats.totalPatients || 0, 'Inpatient & OPD Directory'],
+      ['Total Attending Doctors', stats.totalDoctors || 0, 'Medical Staff'],
+      ['Laboratory Specialists', stats.totalLabStaff || 0, 'Diagnostic Staff'],
+      ['Total Consultations Scheduled', stats.totalAppointments || 0, 'Clinical Encounters'],
+      ['Pending Consultations', stats.pendingAppointments || 0, 'Awaiting Review'],
+      ['Completed Consultations', stats.completedAppointments || 0, 'Discharged / Fulfilled'],
+      ['Hospital Bed Units', stats.totalBeds || 0, 'Department Inpatient Ward'],
+      ['Diagnostic Tests Catalog', stats.totalLabTests || 0, 'Lab Investigation Menu']
+    ];
+
+    downloadCSV(headers, rows, `Hospital_Operational_Analytics_${new Date().toISOString().split('T')[0]}.csv`);
+    toast.success('Analytics metrics exported to CSV successfully.');
+  };
+
+  // Export Filtered Dataset CSV
   const handleExportReportCSV = () => {
     if (!reportData) return toast.warning('Generate a report first before exporting.');
 
@@ -133,7 +186,7 @@ const ReportsSettings = () => {
     }
 
     downloadCSV(headers, rows, filename);
-    toast.success('Report downloaded as CSV!', { title: 'Export Ready' });
+    toast.success('Filtered report exported to CSV!');
   };
 
   // Export Audit Logs to CSV
@@ -150,7 +203,7 @@ const ReportsSettings = () => {
       new Date(log.createdAt).toLocaleString()
     ]);
     downloadCSV(headers, rows, `System_Audit_Trail_${new Date().toISOString().split('T')[0]}.csv`);
-    toast.success('System audit trail exported to CSV!', { title: 'Audit Exported' });
+    toast.success('System audit trail exported to CSV!');
   };
 
   const downloadCSV = (headers, rows, filename) => {
@@ -166,6 +219,13 @@ const ReportsSettings = () => {
     document.body.removeChild(link);
   };
 
+  const stats = dashboardData?.stats || {};
+  const charts = dashboardData?.charts || {};
+  const daysTrend = charts.daysTrend || [];
+  const departmentMix = charts.departmentMix || [];
+  const departmentThroughput = charts.departmentThroughput || [];
+  const monthlyAttendance = charts.monthlyAttendance || [];
+
   // Filtered Audit Logs
   const filteredAuditLogs = auditLogs.filter((log) => {
     if (!auditSearch.trim()) return true;
@@ -177,7 +237,6 @@ const ReportsSettings = () => {
     return action.includes(term) || user.includes(term) || email.includes(term) || target.includes(term);
   });
 
-  // Audit Table Columns
   const auditColumns = [
     {
       header: 'Event Action',
@@ -194,7 +253,8 @@ const ReportsSettings = () => {
               fontFamily: 'monospace',
               backgroundColor: isSecurity ? '#FEF2F2' : isCreate ? '#ECFDF5' : '#EFF6FF',
               color: isSecurity ? '#DC2626' : isCreate ? '#059669' : '#2563EB',
-              border: `1px solid ${isSecurity ? '#FCA5A5' : isCreate ? '#A7F3D0' : '#BFDBFE'}`
+              border: `1px solid ${isSecurity ? '#FCA5A5' : isCreate ? '#A7F3D0' : '#BFDBFE'}`,
+              whiteSpace: 'nowrap'
             }}
           >
             {log.action}
@@ -259,7 +319,7 @@ const ReportsSettings = () => {
     {
       header: 'Timestamp',
       render: (log) => (
-        <div style={{ fontSize: '0.82rem', color: '#334155' }}>
+        <div style={{ fontSize: '0.82rem', color: '#334155', whiteSpace: 'nowrap' }}>
           <div>{new Date(log.createdAt).toLocaleDateString()}</div>
           <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>
             {new Date(log.createdAt).toLocaleTimeString()}
@@ -272,58 +332,208 @@ const ReportsSettings = () => {
   return (
     <div>
       <PageHeader
-        title="Hospital Analytics & Enterprise Audit Suite"
-        subtitle="Extract multi-dimensional clinical reports, export operational datasets, and monitor immutable security audit logs"
+        title="Hospital Analytics & Operational Reports"
+        subtitle="Complete hospital operational reports, clinical throughput charts, patient intake trends, and immutable audit logs"
         actionButton={
-          <div className="d-flex gap-2 flex-wrap">
-            {activeTab === 'reports' ? (
-              <button
-                type="button"
-                onClick={handleExportReportCSV}
-                className="btn btn-primary-custom d-flex align-items-center gap-2"
-              >
-                <IoDownloadOutline size={18} /> Export Current Dataset (CSV)
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleExportAuditCSV}
-                className="btn btn-primary-custom d-flex align-items-center gap-2"
-              >
-                <IoDownloadOutline size={18} /> Export Audit Trail (CSV)
-              </button>
-            )}
+          <div className="d-flex align-items-center gap-2">
+            <button
+              onClick={() => {
+                fetchDashboardAnalytics();
+                if (activeTab === 'audit') fetchAuditLogs();
+              }}
+              className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1.5"
+              style={{ fontWeight: 650, padding: '0.45rem 0.85rem', borderRadius: '8px' }}
+            >
+              <MdRefresh size={16} /> Refresh Metrics
+            </button>
+            <button
+              onClick={handleExportAnalyticsCSV}
+              className="btn-primary-custom d-flex align-items-center gap-1.5"
+              style={{ padding: '0.45rem 1rem', fontSize: '0.84rem' }}
+            >
+              <MdDownload size={16} /> Export Master CSV
+            </button>
           </div>
         }
       />
 
       {/* Primary Tab Navigation */}
-      <div className="d-flex gap-2 mb-3">
+      <div className="d-flex gap-2 mb-4 flex-wrap">
         <button
-          onClick={() => setActiveTab('reports')}
-          className={activeTab === 'reports' ? 'btn-primary-custom' : 'btn-secondary-custom'}
+          onClick={() => setActiveTab('analytics')}
+          className={activeTab === 'analytics' ? 'btn-primary-custom' : 'btn-secondary-custom'}
           style={{ fontSize: '0.86rem', fontWeight: 650 }}
         >
-          <IoDocumentTextOutline className="me-1" /> Clinical Operational Reports
+          <IoStatsChartOutline className="me-1.5" size={17} /> Operational Visual Analytics
+        </button>
+        <button
+          onClick={() => setActiveTab('export')}
+          className={activeTab === 'export' ? 'btn-primary-custom' : 'btn-secondary-custom'}
+          style={{ fontSize: '0.86rem', fontWeight: 650 }}
+        >
+          <IoDocumentTextOutline className="me-1.5" size={17} /> Filtered Dataset Exporter
         </button>
         <button
           onClick={() => setActiveTab('audit')}
           className={activeTab === 'audit' ? 'btn-primary-custom' : 'btn-secondary-custom'}
           style={{ fontSize: '0.86rem', fontWeight: 650 }}
         >
-          <IoShieldCheckmarkOutline className="me-1" /> System Audit Trail ({auditTotal})
+          <IoShieldCheckmarkOutline className="me-1.5" size={17} /> System Audit Trail ({auditTotal})
         </button>
       </div>
 
-      {activeTab === 'reports' ? (
+      {loadingAnalytics && !dashboardData ? (
+        <LoadingSpinner text="Compiling hospital reports and operational data..." />
+      ) : activeTab === 'analytics' ? (
+        <>
+          {/* 1. All-Round KPI Stat Cards (3 per row) */}
+          <div className="row g-3 mb-4 align-items-stretch">
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Total Registered Patients"
+                value={stats.totalPatients ?? 0}
+                icon={MdPeople}
+                variant="info"
+                subtext="Hospital patient directory volume"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Attending Doctors"
+                value={stats.totalDoctors ?? 0}
+                icon={MdLocalHospital}
+                variant="success"
+                subtext="Active licensed medical physicians"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Lab Staff & Technicians"
+                value={stats.totalLabStaff ?? 0}
+                icon={MdBiotech}
+                variant="warning"
+                subtext="Certified diagnostic specialists"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Total Appointments"
+                value={stats.totalAppointments ?? 0}
+                icon={MdEventNote}
+                variant="primary"
+                subtext={`${stats.completedAppointments || 0} consultations completed`}
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Pending Consultations"
+                value={stats.pendingAppointments ?? 0}
+                icon={MdPendingActions}
+                variant="danger"
+                subtext="Awaiting doctor clinical review"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Clinical Departments"
+                value={stats.totalDepartments ?? (charts.departmentMix ? charts.departmentMix.length : 0)}
+                icon={MdDomain}
+                variant="info"
+                subtext="Operational clinical units"
+              />
+            </div>
+          </div>
+
+          {/* 2. Primary Graphs: Weekly Intake Analytics & Department Patient Mix */}
+          <div className="row g-4 mb-4 align-items-stretch">
+            <div className="col-12 col-lg-8 d-flex flex-column">
+              <AreaChartCard
+                title="Weekly Clinical Intake Analytics"
+                subtitle="Patient intake encounters and consultation volume over the past 7 days"
+                data={daysTrend.length > 0 ? daysTrend.map((d) => d.appointments) : [0, 0, 0, 0, 0, 0, 0]}
+                labels={daysTrend.length > 0 ? daysTrend.map((d) => d.day) : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
+                unit="Consultations"
+                color="#10B981"
+                gradientId="reportsAdminTrendGrad"
+                badgeText={charts.badgeText || 'Live Sync Active'}
+                badgePositive={charts.badgePositive !== false}
+              />
+            </div>
+            <div className="col-12 col-lg-4 d-flex flex-column">
+              <DonutChartCard
+                title="Clinical Department Mix"
+                subtitle="Active patient load by department"
+                totalLabel="Cases"
+                segments={
+                  departmentMix.length > 0
+                    ? departmentMix
+                    : [
+                        { label: 'General Care', value: 0, color: '#10B981' },
+                        { label: 'Cardiology', value: 0, color: '#0E9FAD' },
+                        { label: 'Pediatrics', value: 0, color: '#6366F1' },
+                        { label: 'Laboratory', value: 0, color: '#F59E0B' }
+                      ]
+                }
+              />
+            </div>
+          </div>
+
+          {/* 3. Operational Throughput & 6-Month Attendance Trends */}
+          <div className="row g-4 mb-4 align-items-stretch">
+            <div className="col-12 col-lg-6 d-flex flex-column">
+              <BarChartCard
+                title="Department Operational Throughput"
+                subtitle="Scheduled vs completed consultations across clinical departments"
+                bars={
+                  departmentThroughput.length > 0
+                    ? departmentThroughput
+                    : [
+                        { label: 'General', val1: 0, val2: 0 },
+                        { label: 'Cardio', val1: 0, val2: 0 },
+                        { label: 'Neuro', val1: 0, val2: 0 },
+                        { label: 'OPD', val1: 0, val2: 0 }
+                      ]
+                }
+                series={[
+                  { name: 'Scheduled', color: '#10B981' },
+                  { name: 'Completed', color: '#0E9FAD' }
+                ]}
+              />
+            </div>
+
+            <div className="col-12 col-lg-6 d-flex flex-column">
+              <BarChartCard
+                title="Monthly Consultation Attendance Rate"
+                subtitle="Booked appointments vs attended visits over the last 6 months"
+                bars={
+                  monthlyAttendance.length > 0
+                    ? monthlyAttendance
+                    : [
+                        { label: 'M1', val1: 0, val2: 0 },
+                        { label: 'M2', val1: 0, val2: 0 },
+                        { label: 'M3', val1: 0, val2: 0 },
+                        { label: 'M4', val1: 0, val2: 0 },
+                        { label: 'M5', val1: 0, val2: 0 },
+                        { label: 'M6', val1: 0, val2: 0 }
+                      ]
+                }
+                series={[
+                  { name: 'Booked', color: '#6366F1' },
+                  { name: 'Attended', color: '#10B981' }
+                ]}
+              />
+            </div>
+          </div>
+        </>
+      ) : activeTab === 'export' ? (
+        /* ==================== FILTERED EXPORT TAB ==================== */
         <div className="row g-4 mb-4">
-          {/* Report Filter & Generator Card */}
-          <div className="col-12 col-lg-8">
+          <div className="col-12">
             <GlassCard>
               <div className="d-flex align-items-center gap-2 mb-3">
                 <IoFilterOutline size={20} color="var(--primary-blue)" />
                 <h5 style={{ margin: 0, fontWeight: 700, fontSize: '1.05rem' }}>
-                  Operational Report Generator
+                  Filter & Compile Operational Records
                 </h5>
               </div>
 
@@ -369,7 +579,7 @@ const ReportsSettings = () => {
                     disabled={reportLoading}
                     className="btn-primary-custom"
                   >
-                    {reportLoading ? 'Compiling Report...' : 'Compile Operational Report'}
+                    {reportLoading ? 'Compiling Report...' : 'Compile Operational Dataset'}
                   </button>
                 </div>
               </form>
@@ -393,7 +603,7 @@ const ReportsSettings = () => {
 
                   {reportType === 'appointments' && reportData.appointments && (
                     <div className="custom-table-container">
-                      <table className="custom-table">
+                      <table className="custom-table" style={{ whiteSpace: 'nowrap' }}>
                         <thead>
                           <tr>
                             <th>Token ID</th>
@@ -445,7 +655,7 @@ const ReportsSettings = () => {
 
                   {reportType === 'lab' && reportData.labRequests && (
                     <div className="custom-table-container">
-                      <table className="custom-table">
+                      <table className="custom-table" style={{ whiteSpace: 'nowrap' }}>
                         <thead>
                           <tr>
                             <th>Order Ref</th>
@@ -490,7 +700,7 @@ const ReportsSettings = () => {
 
                   {reportType === 'patients' && reportData.patients && (
                     <div className="custom-table-container">
-                      <table className="custom-table">
+                      <table className="custom-table" style={{ whiteSpace: 'nowrap' }}>
                         <thead>
                           <tr>
                             <th>Patient ID</th>
@@ -534,61 +744,6 @@ const ReportsSettings = () => {
                   )}
                 </div>
               )}
-            </GlassCard>
-          </div>
-
-          {/* System Profile & Compliance Card */}
-          <div className="col-12 col-lg-4">
-            <GlassCard style={{ height: '100%' }}>
-              <div className="d-flex align-items-center gap-2 mb-3">
-                <IoSettingsOutline size={20} color="var(--primary-blue)" />
-                <h5 style={{ margin: 0, fontWeight: 700, fontSize: '1.05rem' }}>
-                  Enterprise System Architecture
-                </h5>
-              </div>
-
-              <div className="d-flex flex-column gap-3" style={{ fontSize: '0.85rem' }}>
-                <div>
-                  <span className="text-secondary d-block" style={{ fontSize: '0.74rem' }}>
-                    HOSPITAL LEGAL ENTITY
-                  </span>
-                  <strong>{config.hospitalFullName}</strong>
-                </div>
-
-                <div>
-                  <span className="text-secondary d-block" style={{ fontSize: '0.74rem' }}>
-                    CONFIGURED TIMEZONE
-                  </span>
-                  <strong>Asia/Kolkata (UTC+05:30)</strong>
-                </div>
-
-                <div>
-                  <span className="text-secondary d-block" style={{ fontSize: '0.74rem' }}>
-                    API SECURITY & HASHING
-                  </span>
-                  <span className="badge-status badge-status-success">JWT + Bcrypt (Salt 10)</span>
-                </div>
-
-                <div>
-                  <span className="text-secondary d-block" style={{ fontSize: '0.74rem' }}>
-                    AUDIT LOG RETENTION
-                  </span>
-                  <strong>Infinite MongoDB Audit Collection</strong>
-                </div>
-
-                <div>
-                  <span className="text-secondary d-block" style={{ fontSize: '0.74rem' }}>
-                    ROLE ISOLATION COMPLIANCE
-                  </span>
-                  <strong className="text-success">Admin / Doctor / Patient / Lab Staff</strong>
-                </div>
-
-                <div className="pt-2 border-top" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-secondary" style={{ fontSize: '0.75rem' }}>
-                    All user creations, appointments, status modifications and password resets are automatically signed and stored in the immutable AuditLog collection.
-                  </span>
-                </div>
-              </div>
             </GlassCard>
           </div>
         </div>

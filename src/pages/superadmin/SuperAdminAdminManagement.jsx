@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { userService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
@@ -11,6 +12,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CredentialsSuccessModal from '../../components/common/CredentialsSuccessModal';
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
+import BlockAdminModal from '../../components/common/BlockAdminModal';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -23,7 +25,11 @@ import {
   IoTrashOutline,
   IoMailOutline,
   IoCallOutline,
-  IoShieldCheckmarkOutline
+  IoShieldCheckmarkOutline,
+  IoStatsChartOutline,
+  IoLockClosedOutline,
+  IoLockOpenOutline,
+  IoCheckmarkCircle
 } from 'react-icons/io5';
 import {
   handlePhoneInput,
@@ -36,6 +42,7 @@ import {
 import { generateStrongPassword } from '../../utils/passwordGenerator';
 
 const SuperAdminAdminManagement = () => {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
@@ -51,11 +58,32 @@ const SuperAdminAdminManagement = () => {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null, danger: false });
 
   const [selectedUser, setSelectedUser] = useState(null);
   const [newCredentials, setNewCredentials] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Default initial Quotas & Permissions (all empty, non-prefilled)
+  const defaultQuotas = {
+    maxDoctors: '',
+    maxStaffs: '',
+    maxBeds: '',
+    maxDepartments: '',
+    maxLabs: ''
+  };
+
+  const defaultPermissions = {
+    canManageDoctors: false,
+    canManageStaffs: false,
+    canManageBeds: false,
+    canManageDepartments: false,
+    canManageLabs: false,
+    canManagePatients: false,
+    canManageAppointments: false,
+    canManageSettings: false
+  };
 
   // Form state
   const initialFormData = {
@@ -63,7 +91,9 @@ const SuperAdminAdminManagement = () => {
     email: '',
     password: '',
     phone: '',
-    role: 'admin'
+    role: 'admin',
+    quotas: defaultQuotas,
+    permissions: defaultPermissions
   };
   const [formData, setFormData] = useState(initialFormData);
   const [submitting, setSubmitting] = useState(false);
@@ -99,13 +129,7 @@ const SuperAdminAdminManagement = () => {
   };
 
   const handleOpenCreate = () => {
-    const generatedPass = generateStrongPassword('adm');
-    setFormData({
-      ...initialFormData,
-      password: generatedPass
-    });
-    setShowPassword(false);
-    setShowCreateModal(true);
+    navigate('/superadmin/admins/create');
   };
 
   const handleGenerateNewPassword = () => {
@@ -132,11 +156,19 @@ const SuperAdminAdminManagement = () => {
         email: formData.email.trim(),
         password: formData.password,
         phone: formData.phone.trim(),
-        role: 'admin'
+        role: 'admin',
+        quotas: {
+          maxDoctors: Number(formData.quotas.maxDoctors) || 50,
+          maxStaffs: Number(formData.quotas.maxStaffs) || 50,
+          maxBeds: Number(formData.quotas.maxBeds) || 100,
+          maxDepartments: Number(formData.quotas.maxDepartments) || 20,
+          maxLabs: Number(formData.quotas.maxLabs) || 50
+        },
+        permissions: formData.permissions
       };
 
-      const res = await userService.createUser(payload);
-      toast.success('Hospital Administrator created successfully');
+      await userService.createUser(payload);
+      toast.success('Hospital Administrator provisioned with allocation quotas successfully');
       setShowCreateModal(false);
 
       setNewCredentials({
@@ -155,15 +187,7 @@ const SuperAdminAdminManagement = () => {
   };
 
   const handleOpenEdit = (user) => {
-    setSelectedUser(user);
-    setFormData({
-      name: user.name || '',
-      email: user.email || '',
-      phone: user.phone || '',
-      status: user.status || 'active',
-      role: 'admin'
-    });
-    setShowEditModal(true);
+    navigate(`/superadmin/admins/${user._id}/edit`);
   };
 
   const handleUpdateAdmin = async (e) => {
@@ -182,9 +206,17 @@ const SuperAdminAdminManagement = () => {
       await userService.updateUser(selectedUser._id, {
         name: formData.name.trim(),
         phone: formData.phone.trim(),
-        status: formData.status
+        status: formData.status,
+        quotas: {
+          maxDoctors: Number(formData.quotas.maxDoctors) || 50,
+          maxStaffs: Number(formData.quotas.maxStaffs) || 50,
+          maxBeds: Number(formData.quotas.maxBeds) || 100,
+          maxDepartments: Number(formData.quotas.maxDepartments) || 20,
+          maxLabs: Number(formData.quotas.maxLabs) || 50
+        },
+        permissions: formData.permissions
       });
-      toast.success('Administrator details updated');
+      toast.success('Administrator quotas and permissions updated');
       setShowEditModal(false);
       fetchAdmins();
     } catch (err) {
@@ -231,6 +263,15 @@ const SuperAdminAdminManagement = () => {
     });
   };
 
+  const handleOpenTracking = (user) => {
+    navigate(`/superadmin/admins/${user._id}/tracking`);
+  };
+
+  const handleOpenBlockModal = (user) => {
+    setSelectedUser(user);
+    setShowBlockModal(true);
+  };
+
   const columns = [
     {
       header: 'Administrator Name & Email',
@@ -241,8 +282,8 @@ const SuperAdminAdminManagement = () => {
               width: 38,
               height: 38,
               borderRadius: '50%',
-              backgroundColor: '#ECFDF5',
-              color: '#065F46',
+              backgroundColor: row?.status === 'blocked' ? '#FFE4E6' : '#ECFDF5',
+              color: row?.status === 'blocked' ? '#E11D48' : '#065F46',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -250,7 +291,7 @@ const SuperAdminAdminManagement = () => {
               fontSize: '0.95rem',
               overflow: 'hidden',
               flexShrink: 0,
-              border: '1.5px solid #A7F3D0'
+              border: `1.5px solid ${row?.status === 'blocked' ? '#FECDD3' : '#A7F3D0'}`
             }}
           >
             {row?.avatar ? (
@@ -275,29 +316,21 @@ const SuperAdminAdminManagement = () => {
       )
     },
     {
-      header: 'Role',
-      render: () => (
-        <span
-          style={{
-            fontSize: '0.74rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            padding: '0.25rem 0.65rem',
-            borderRadius: '6px',
-            backgroundColor: '#EFF6FF',
-            color: '#1D4ED8',
-            border: '1px solid #BFDBFE',
-            letterSpacing: '0.03em'
-          }}
-        >
-          Hospital Admin
-        </span>
-      )
+      header: 'Allocated Quotas (Limits)',
+      render: (row) => {
+        const q = row?.quotas || defaultQuotas;
+        return (
+          <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4, whiteSpace: 'nowrap' }}>
+            <div>🩺 Doctors: <b>{q.maxDoctors}</b> • 🛏️ Beds: <b>{q.maxBeds}</b></div>
+            <div style={{ color: '#64748B' }}>🏥 Depts: <b>{q.maxDepartments}</b> • 🔬 Labs: <b>{q.maxLabs}</b></div>
+          </div>
+        );
+      }
     },
     {
       header: 'Phone Contact',
       render: (row) => (
-        <span style={{ fontSize: '0.86rem', color: '#334155', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ fontSize: '0.86rem', color: '#334155', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
           {row?.phone ? (
             <>
               <IoCallOutline size={14} style={{ color: '#64748B' }} />
@@ -311,34 +344,96 @@ const SuperAdminAdminManagement = () => {
     },
     {
       header: 'Account Status',
-      render: (row) => <StatusBadge status={row?.status} />
+      render: (row) => (
+        row?.status === 'blocked' ? (
+          <span
+            style={{
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              padding: '0.2rem 0.6rem',
+              borderRadius: '6px',
+              backgroundColor: '#FFE4E6',
+              color: '#BE123C',
+              border: '1px solid #FECDD3',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}
+          >
+            🔒 Blocked
+          </span>
+        ) : (
+          <StatusBadge status={row?.status} />
+        )
+      )
     },
     {
       header: 'Created Date',
       render: (row) => (
-        <span style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>
+        <span style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500, whiteSpace: 'nowrap' }}>
           {row?.createdAt ? new Date(row.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
         </span>
       )
     },
     {
-      header: 'Actions',
+      header: 'SuperAdmin Actions',
       align: 'right',
       render: (row) => (
-        <div className="d-flex align-items-center justify-content-end gap-1">
-          <ActionBtn
-            icon={IoEyeOutline}
-            title="View Details"
-            onClick={() => {
-              setSelectedUser(row);
-              setShowProfileModal(true);
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
+          {/* Tracking / Stats Modal */}
+          <button
+            onClick={() => handleOpenTracking(row)}
+            className="btn btn-sm d-flex align-items-center gap-1"
+            style={{
+              padding: '0.24rem 0.55rem',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              borderRadius: '6px',
+              backgroundColor: '#0D9488',
+              color: '#FFFFFF',
+              border: 'none',
+              whiteSpace: 'nowrap'
             }}
-          />
+            title="Track Real-time Resource Consumption & Activity"
+          >
+            <IoStatsChartOutline size={14} /> Track Data
+          </button>
+
+          {/* Block / Unblock Action Button */}
+          <button
+            onClick={() => handleOpenBlockModal(row)}
+            className="btn btn-sm d-flex align-items-center gap-1"
+            style={{
+              padding: '0.24rem 0.55rem',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              borderRadius: '6px',
+              backgroundColor: row?.status === 'blocked' ? '#16A34A' : '#E11D48',
+              color: '#FFFFFF',
+              border: 'none',
+              whiteSpace: 'nowrap'
+            }}
+            title={row?.status === 'blocked' ? 'Unblock Administrator' : 'Block & Suspend Administrator'}
+          >
+            {row?.status === 'blocked' ? (
+              <>
+                <IoLockOpenOutline size={14} /> Unblock
+              </>
+            ) : (
+              <>
+                <IoLockClosedOutline size={14} /> Block
+              </>
+            )}
+          </button>
+
+          {/* Edit Admin & Permissions */}
           <ActionBtn
             icon={IoCreateOutline}
-            title="Edit Admin"
+            title="Configure Quotas & Permissions"
             onClick={() => handleOpenEdit(row)}
           />
+
+          {/* Reset Password */}
           <ActionBtn
             icon={IoKeyOutline}
             title="Reset Password"
@@ -347,14 +442,11 @@ const SuperAdminAdminManagement = () => {
               setShowResetModal(true);
             }}
           />
-          <ActionBtn
-            icon={IoToggleOutline}
-            title={row?.status === 'active' ? 'Deactivate' : 'Activate'}
-            onClick={() => handleToggleStatus(row)}
-          />
+
+          {/* Delete Admin */}
           <ActionBtn
             icon={IoTrashOutline}
-            title="Delete Admin"
+            title="Delete Admin Account"
             danger
             onClick={() => handleDeleteAdmin(row)}
           />
@@ -367,7 +459,7 @@ const SuperAdminAdminManagement = () => {
     <div>
       <PageHeader
         title="Hospital Administrator Management"
-        subtitle="Provision, supervise, and govern hospital administrative personnel with executive SuperAdmin privileges."
+        subtitle="Provision, supervise, allocate quotas, track live consumption, and enforce governance over Hospital Administrators."
         actionButton={
           <button
             onClick={handleOpenCreate}
@@ -408,6 +500,7 @@ const SuperAdminAdminManagement = () => {
               <option value="all">Status: All Status</option>
               <option value="active">Active (Authorized)</option>
               <option value="inactive">Inactive (Suspended)</option>
+              <option value="blocked">Blocked by Policy</option>
             </select>
           </div>
 
@@ -433,108 +526,305 @@ const SuperAdminAdminManagement = () => {
         />
       </GlassCard>
 
-      {/* CREATE ADMIN MODAL */}
+      {/* ==================== CREATE ADMIN MODAL (WITH QUOTAS) ==================== */}
       <Modal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
-        title="Provision Hospital Administrator"
+        title="Provision Hospital Administrator & Resource Quotas"
       >
         <form onSubmit={handleCreateAdmin}>
-          <div className="mb-3">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Full Name <span style={{ color: '#E11D48' }}>*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Dr. Arthur Mitchell"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="form-control-custom"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Email Address <span style={{ color: '#E11D48' }}>*</span>
-            </label>
-            <input
-              type="email"
-              required
-              placeholder="admin@hospital.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="form-control-custom"
-            />
-          </div>
-
-          <div className="mb-3">
-            <div className="d-flex align-items-center justify-content-between mb-1">
-              <label className="form-label mb-0" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-                Initial Password <span style={{ color: '#E11D48' }}>*</span>
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Full Name <span style={{ color: '#E11D48' }}>*</span>
               </label>
-              <button
-                type="button"
-                onClick={handleGenerateNewPassword}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#0D9488',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  cursor: 'pointer'
-                }}
-              >
-                <IoFlashOutline size={14} /> Auto-Generate
-              </button>
-            </div>
-            <div className="position-relative">
               <input
-                type={showPassword ? 'text' : 'password'}
+                type="text"
                 required
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                placeholder="e.g. Dr. Arthur Mitchell"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="form-control-custom"
-                style={{ paddingRight: '2.5rem' }}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: '#94A3B8',
-                  cursor: 'pointer'
-                }}
-              >
-                {showPassword ? <IoEyeOffOutline size={18} /> : <IoEyeOutline size={18} />}
-              </button>
             </div>
-            <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '4px' }}>
-              Credentials can be copied and shared directly after creation.
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Email Address <span style={{ color: '#E11D48' }}>*</span>
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="admin@hospital.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="form-control-custom"
+              />
             </div>
           </div>
 
-          <div className="mb-4">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Contact Phone (Optional)
-            </label>
-            <input
-              type="tel"
-              placeholder={PHONE_PLACEHOLDER}
-              pattern={PHONE_PATTERN}
-              title={PHONE_TITLE}
-              value={formData.phone}
-              onChange={(e) => handlePhoneInput(e, (val) => setFormData({ ...formData, phone: val }))}
-              className="form-control-custom"
-            />
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <label className="form-label mb-0" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                  Initial Password <span style={{ color: '#E11D48' }}>*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGenerateNewPassword}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#0D9488',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                  title="Generate secure password"
+                >
+                  <IoFlashOutline size={12} className="me-1" /> Re-generate
+                </button>
+              </div>
+              <div className="position-relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="form-control-custom"
+                  style={{ paddingRight: '2.5rem' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: '#94A3B8',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {showPassword ? <IoEyeOffOutline size={18} /> : <IoEyeOutline size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Contact Phone (Optional)
+              </label>
+              <input
+                type="tel"
+                placeholder={PHONE_PLACEHOLDER}
+                pattern={PHONE_PATTERN}
+                title={PHONE_TITLE}
+                value={formData.phone}
+                onChange={(e) => handlePhoneInput(e, (val) => setFormData({ ...formData, phone: val }))}
+                className="form-control-custom"
+              />
+            </div>
+          </div>
+
+          {/* ALLOCATED LIMITS / QUOTAS SECTION */}
+          <div className="p-3 mb-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+            <div className="d-flex align-items-center gap-1.5 mb-2">
+              <IoShieldCheckmarkOutline size={18} color="#0D9488" />
+              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A' }}>
+                Resource Capacity Quotas (Maximum Permitted)
+              </span>
+            </div>
+            <div style={{ fontSize: '0.74rem', color: '#64748B', marginBottom: '0.75rem' }}>
+              Set how many doctors, hospital beds, staff, and departments this admin can register.
+            </div>
+
+            <div className="row g-2">
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Doctors</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDoctors}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDoctors: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Beds</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxBeds}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxBeds: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Staffs</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxStaffs}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxStaffs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-6">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Departments</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDepartments}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDepartments: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-6">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Lab Tests</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxLabs}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxLabs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* PERMISSIONS TOGGLES */}
+          <div className="p-3 mb-4 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: '0.5rem' }}>
+              Functional Permissions Access
+            </span>
+            <div className="row g-2">
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDoctors}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDoctors: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Doctors</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageBeds}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageBeds: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Beds</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageStaffs}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageStaffs: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Staff</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDepartments}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDepartments: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Departments</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageLabs}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageLabs: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Lab Tests</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManagePatients}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManagePatients: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Patients</span>
+                </label>
+              </div>
+            </div>
           </div>
 
           <div className="d-flex justify-content-end gap-2 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
@@ -550,17 +840,17 @@ const SuperAdminAdminManagement = () => {
               disabled={submitting}
               className="btn-primary-custom"
             >
-              {submitting ? 'Creating...' : 'Create Administrator'}
+              {submitting ? 'Creating...' : 'Provision Administrator'}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* EDIT ADMIN MODAL */}
+      {/* ==================== EDIT ADMIN & CONFIGURE QUOTAS MODAL ==================== */}
       <Modal
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
-        title="Edit Administrator Details"
+        title="Configure Administrator Quotas & Access"
       >
         <form onSubmit={handleUpdateAdmin}>
           <div className="mb-3">
@@ -576,46 +866,225 @@ const SuperAdminAdminManagement = () => {
             />
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Email Address (Read-only)
-            </label>
-            <input
-              type="email"
-              disabled
-              value={formData.email}
-              className="form-control-custom"
-              style={{ backgroundColor: '#F1F5F9', color: '#64748B', cursor: 'not-allowed' }}
-            />
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Email Address (Read-only)
+              </label>
+              <input
+                type="email"
+                disabled
+                value={formData.email}
+                className="form-control-custom"
+                style={{ backgroundColor: '#F1F5F9', color: '#64748B', cursor: 'not-allowed' }}
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                placeholder={PHONE_PLACEHOLDER}
+                pattern={PHONE_PATTERN}
+                title={PHONE_TITLE}
+                value={formData.phone}
+                onChange={(e) => handlePhoneInput(e, (val) => setFormData({ ...formData, phone: val }))}
+                className="form-control-custom"
+              />
+            </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              placeholder={PHONE_PLACEHOLDER}
-              pattern={PHONE_PATTERN}
-              title={PHONE_TITLE}
-              value={formData.phone}
-              onChange={(e) => handlePhoneInput(e, (val) => setFormData({ ...formData, phone: val }))}
-              className="form-control-custom"
-            />
+          {/* QUOTA LIMITS IN EDIT */}
+          <div className="p-3 mb-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: '0.5rem' }}>
+              Resource Allocation Quotas
+            </span>
+            <div className="row g-2">
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Doctors</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDoctors}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDoctors: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Beds</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxBeds}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxBeds: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Staffs</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxStaffs}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxStaffs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-6">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Departments</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDepartments}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDepartments: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-6">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Lab Tests</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxLabs}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxLabs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="mb-4">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Account Access Status
-            </label>
-            <select
-              value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              className="form-select-custom"
-            >
-              <option value="active">Active (Authorized)</option>
-              <option value="inactive">Inactive (Suspended)</option>
-            </select>
+          {/* PERMISSIONS IN EDIT */}
+          <div className="p-3 mb-4 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A', display: 'block', marginBottom: '0.5rem' }}>
+              Functional Permissions Access
+            </span>
+            <div className="row g-2">
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDoctors}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDoctors: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Doctors</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageBeds}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageBeds: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Beds</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageStaffs}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageStaffs: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Staff</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDepartments}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDepartments: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Departments</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageLabs}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageLabs: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Lab Tests</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManagePatients}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManagePatients: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Patients</span>
+                </label>
+              </div>
+            </div>
           </div>
 
           <div className="d-flex justify-content-end gap-2 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
@@ -656,6 +1125,14 @@ const SuperAdminAdminManagement = () => {
         isOpen={showResetModal}
         onClose={() => setShowResetModal(false)}
         user={selectedUser}
+        onSuccess={fetchAdmins}
+      />
+
+      {/* BLOCK / UNBLOCK ADMIN MODAL */}
+      <BlockAdminModal
+        isOpen={showBlockModal}
+        onClose={() => setShowBlockModal(false)}
+        admin={selectedUser}
         onSuccess={fetchAdmins}
       />
 

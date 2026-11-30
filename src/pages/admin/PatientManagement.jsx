@@ -342,13 +342,13 @@ const PatientManagement = () => {
     {
       header: 'Admin Actions',
       render: (p) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           <button
             type="button"
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="View Full Dossier"
             onClick={() => setProfileUserId(p.user?._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', whiteSpace: 'nowrap' }}
           >
             <IoInformationCircleOutline size={15} color="#0284C7" /> View
           </button>
@@ -369,7 +369,7 @@ const PatientManagement = () => {
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="Reset Patient Password"
             onClick={() => setResetPasswordUser(p.user)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
           >
             <IoKeyOutline size={14} /> Password
           </button>

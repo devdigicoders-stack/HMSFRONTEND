@@ -118,66 +118,66 @@ const AdminDashboard = () => {
 
       {/* Primary Key Metric Cards */}
       <div className="row g-3 mb-4 align-items-stretch">
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
             title="Total Patients"
             value={stats.totalPatients ?? 0}
             icon={MdPeople}
             variant="info"
-            subtext="Registered patients"
+            subtext="Registered enterprise patients"
           />
         </div>
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
             title="Total Doctors"
             value={stats.totalDoctors ?? 0}
             icon={MdLocalHospital}
             variant="success"
-            subtext="Attending staff"
+            subtext="Active attending medical staff"
           />
         </div>
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
             title="Lab Staff"
             value={stats.totalLabStaff ?? 0}
             icon={MdBiotech}
             variant="warning"
-            subtext="Certified technicians"
+            subtext="Certified diagnostic technicians"
           />
         </div>
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
-            title="Total Appts"
+            title="Total Appointments"
             value={stats.totalAppointments ?? 0}
             icon={MdEventNote}
             variant="primary"
-            subtext="Scheduled to date"
+            subtext="Scheduled hospital encounters"
           />
         </div>
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
-            title="Today's Appts"
+            title="Today's Appointments"
             value={stats.todayAppointments ?? 0}
             icon={MdDateRange}
             variant="info"
-            subtext="Today's schedule"
+            subtext="Scheduled visits for today"
           />
         </div>
-        <div className="col-12 col-sm-6 col-md-4 col-xl-2 d-flex">
+        <div className="col-12 col-sm-6 col-lg-4 d-flex">
           <StatCard
-            title="Pending Appts"
+            title="Pending Appointments"
             value={stats.pendingAppointments ?? 0}
             icon={MdPendingActions}
             variant="danger"
-            subtext="Awaiting review"
+            subtext="Consultations awaiting clinical review"
           />
         </div>
       </div>
 
       {/* Enterprise Dynamic Analytics & Operational Charts */}
       {/* 1. Daily Clinical Intake & Department Mix */}
-      <div className="row g-4 mb-4">
-        <div className="col-12 col-lg-8">
+      <div className="row g-4 mb-4 align-items-stretch">
+        <div className="col-12 col-lg-8 d-flex flex-column">
           <AreaChartCard
             title="Weekly Clinical Intake Analytics"
             subtitle="Real-time patient intake and consultation volume over the past 7 days"
@@ -190,7 +190,7 @@ const AdminDashboard = () => {
             badgePositive={charts.badgePositive !== false}
           />
         </div>
-        <div className="col-12 col-lg-4">
+        <div className="col-12 col-lg-4 d-flex flex-column">
           <DonutChartCard
             title="Clinical Department Mix"
             subtitle="Active patient load by department"

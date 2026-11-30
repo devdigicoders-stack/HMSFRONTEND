@@ -56,6 +56,8 @@ export const userService = {
   updateUser: (id, userData) => API.put(`/users/${id}`, userData),
   deleteUser: (id) => API.delete(`/users/${id}`),
   toggleStatus: (id) => API.patch(`/users/${id}/toggle-status`),
+  blockAdmin: (id, data) => API.patch(`/users/${id}/block`, data),
+  getAdminStats: (id) => API.get(`/users/${id}/admin-stats`),
   adminResetPassword: (id, newPassword) => API.patch(`/users/${id}/reset-password`, { newPassword }),
   uploadAvatar: (formData) =>
     API.post('/users/avatar', formData, {
@@ -153,7 +155,8 @@ export const medicalRecordService = {
 export const reportService = {
   getAdminDashboard: () => API.get('/reports/admin-dashboard'),
   getSummary: (params) => API.get('/reports/summary', { params }),
-  getAuditLogs: (params) => API.get('/reports/audit-logs', { params })
+  getAuditLogs: (params) => API.get('/reports/audit-logs', { params }),
+  getSuperAdminAnalytics: () => API.get('/reports/superadmin-analytics')
 };
 
 // ==================== BED SERVICES ==================== //
@@ -176,6 +179,13 @@ export const bedService = {
 export const settingService = {
   getSettings: () => API.get('/settings'),
   updateSettings: (settingsData) => API.put('/settings', settingsData)
+};
+
+// ==================== QUOTA REQUEST SERVICES ==================== //
+export const quotaRequestService = {
+  createRequest: (data) => API.post('/quota-requests', data),
+  getRequests: (params) => API.get('/quota-requests', { params }),
+  reviewRequest: (id, data) => API.patch(`/quota-requests/${id}/review`, data)
 };
 
 export default API;

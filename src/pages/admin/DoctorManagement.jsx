@@ -11,6 +11,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CredentialsSuccessModal from '../../components/common/CredentialsSuccessModal';
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
+import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import {
   IoCreateOutline,
   IoMedkitOutline,
@@ -62,6 +63,7 @@ const DoctorManagement = () => {
   const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
   const [resetPasswordUser, setResetPasswordUser] = useState(null);
   const [profileUserId, setProfileUserId] = useState(null);
+  const [quotaExceededModal, setQuotaExceededModal] = useState(null);
   const [showAddPassword, setShowAddPassword] = useState(true);
   const [copiedAddPassword, setCopiedAddPassword] = useState(false);
 
@@ -179,6 +181,16 @@ const DoctorManagement = () => {
       });
       fetchDoctors();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setIsAddModalOpen(false);
+        setQuotaExceededModal({
+          resourceType: 'doctors',
+          resourceLabel: 'Doctors',
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Error creating doctor account.', {
         title: 'Registration Failed'
       });
@@ -352,13 +364,13 @@ const DoctorManagement = () => {
     {
       header: 'Admin Actions',
       render: (d) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           <button
             type="button"
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="View Full Clinical Dossier"
             onClick={() => setProfileUserId(d.user?._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', whiteSpace: 'nowrap' }}
           >
             <IoInformationCircleOutline size={15} color="#0284C7" /> View
           </button>
@@ -382,7 +394,7 @@ const DoctorManagement = () => {
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="Reset Doctor Login Password"
             onClick={() => setResetPasswordUser(d.user)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
           >
             <IoKeyOutline size={14} /> Password
           </button>
@@ -1155,6 +1167,21 @@ const DoctorManagement = () => {
           setIsCredentialsModalOpen(true);
         }}
       />
+
+      {/* Quota Exceeded Request Modal */}
+      {quotaExceededModal && (
+        <RequestQuotaModal
+          isOpen={!!quotaExceededModal}
+          onClose={() => setQuotaExceededModal(null)}
+          resourceType={quotaExceededModal.resourceType}
+          resourceLabel={quotaExceededModal.resourceLabel}
+          currentLimit={quotaExceededModal.currentLimit}
+          currentUsage={quotaExceededModal.currentUsage}
+          onSuccess={() => {
+            fetchDoctors();
+          }}
+        />
+      )}
     </div>
   );
 };

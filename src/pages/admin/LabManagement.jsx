@@ -11,6 +11,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CredentialsSuccessModal from '../../components/common/CredentialsSuccessModal';
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
+import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import { generateStrongPassword, copyToClipboard } from '../../utils/passwordGenerator';
 import {
   handlePhoneInput,
@@ -74,6 +75,7 @@ const LabManagement = () => {
   const [deleteConfirmSpecialist, setDeleteConfirmSpecialist] = useState(null);
   const [profileUserId, setProfileUserId] = useState(null);
   const [resetPasswordUser, setResetPasswordUser] = useState(null);
+  const [quotaExceededModal, setQuotaExceededModal] = useState(null);
 
   // Lab Request Detail Modal
   const [selectedRequest, setSelectedRequest] = useState(null);
@@ -166,6 +168,16 @@ const LabManagement = () => {
       });
       fetchData();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setIsAddLabUserModalOpen(false);
+        setQuotaExceededModal({
+          resourceType: 'staffs',
+          resourceLabel: 'Staff & Lab Accounts',
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Failed to create laboratory user.', {
         title: 'Creation Failed'
       });
@@ -221,6 +233,16 @@ const LabManagement = () => {
       });
       fetchData();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setIsAddModalOpen(false);
+        setQuotaExceededModal({
+          resourceType: 'labs',
+          resourceLabel: 'Lab Test Catalog',
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Error creating lab test.', {
         title: 'Creation Failed'
       });
@@ -559,13 +581,13 @@ const LabManagement = () => {
     {
       header: 'Administrative Actions',
       render: (s) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           <button
             type="button"
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="View Specialist Profile Dossier"
             onClick={() => setProfileUserId(s._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', whiteSpace: 'nowrap' }}
           >
             <IoInformationCircleOutline size={15} color="#0284C7" /> View
           </button>
@@ -585,7 +607,7 @@ const LabManagement = () => {
             className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
             title="Reset Password"
             onClick={() => setResetPasswordUser(s)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', color: '#B91C1C' }}
+            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
           >
             <IoKeyOutline size={14} /> Password
           </button>
@@ -680,7 +702,7 @@ const LabManagement = () => {
     {
       header: 'Actions',
       render: (t) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           <ActionBtn
             variant="edit"
             label="Edit"
@@ -773,7 +795,7 @@ const LabManagement = () => {
     {
       header: 'Pipeline Actions',
       render: (r) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           <ActionBtn
             variant="view"
             label="Details"
@@ -1876,6 +1898,21 @@ const LabManagement = () => {
         confirmText="Delete Specialist"
         confirmVariant="danger"
       />
+
+      {/* Quota Exceeded Request Modal */}
+      {quotaExceededModal && (
+        <RequestQuotaModal
+          isOpen={!!quotaExceededModal}
+          onClose={() => setQuotaExceededModal(null)}
+          resourceType={quotaExceededModal.resourceType}
+          resourceLabel={quotaExceededModal.resourceLabel}
+          currentLimit={quotaExceededModal.currentLimit}
+          currentUsage={quotaExceededModal.currentUsage}
+          onSuccess={() => {
+            fetchData();
+          }}
+        />
+      )}
     </div>
   );
 };

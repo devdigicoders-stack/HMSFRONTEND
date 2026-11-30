@@ -64,7 +64,13 @@ const ConfirmDialog = ({
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={async () => {
+              try {
+                if (onConfirm) await onConfirm();
+              } finally {
+                if (onClose) onClose();
+              }
+            }}
             disabled={loading}
             className="btn btn-sm px-3 shadow-sm"
             style={{

@@ -41,9 +41,17 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             ]
           },
           {
-            title: 'Governance',
+            title: 'Governance & Access',
             items: [
-              { name: 'Admin Management', path: '/superadmin/admins', icon: MdPeople }
+              { name: 'Admin Management', path: '/superadmin/admins', icon: MdPeople },
+              { name: 'Quota Inquiries', path: '/superadmin/quota-requests', icon: MdAssignment }
+            ]
+          },
+          {
+            title: 'Intelligence & Audit',
+            items: [
+              { name: 'Platform Analytics', path: '/superadmin/reports', icon: MdBarChart },
+              { name: 'Audit Trail Logs', path: '/superadmin/audit-logs', icon: MdHistory }
             ]
           },
           {
@@ -53,40 +61,70 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             ]
           }
         ];
-      case 'admin':
-        return [
+      case 'admin': {
+        const perms = user?.permissions || {};
+        const clinicalItems = [];
+        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
+          clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
+        }
+        if (perms.canManageDepartments !== false) {
+          clinicalItems.push({ name: 'Departments', path: '/admin/departments', icon: MdDomain });
+        }
+        if (perms.canManageBeds !== false) {
+          clinicalItems.push({ name: 'Department Beds', path: '/admin/beds', icon: MdHotel });
+        }
+        if (perms.canManagePatients !== false) {
+          clinicalItems.push({ name: 'Patient Directory', path: '/admin/patients', icon: MdPerson });
+        }
+        if (perms.canManageAppointments !== false) {
+          clinicalItems.push({ name: 'Appointments Docket', path: '/admin/appointments', icon: MdEventNote });
+        }
+
+        const diagnosticItems = [];
+        if (perms.canManageLabs !== false) {
+          diagnosticItems.push({ name: 'Laboratory Suite', path: '/admin/laboratory', icon: MdBiotech });
+        }
+        if (perms.canManageStaffs !== false || perms.canManageDoctors !== false) {
+          diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
+        }
+        diagnosticItems.push({ name: 'Reports & Audit', path: '/admin/reports', icon: MdBarChart });
+        diagnosticItems.push({ name: 'Quota Inquiries', path: '/admin/quota-requests', icon: MdAssignment });
+        if (perms.canManageSettings !== false) {
+          diagnosticItems.push({ name: 'Hospital Settings', path: '/admin/settings', icon: MdSettings });
+        }
+
+        const sections = [
           {
             title: 'Overview',
             items: [
               { name: 'Dashboard', path: '/admin/dashboard', icon: MdDashboard }
             ]
-          },
-          {
-            title: 'Clinical Operations',
-            items: [
-              { name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital },
-              { name: 'Departments', path: '/admin/departments', icon: MdDomain },
-              { name: 'Department Beds', path: '/admin/beds', icon: MdHotel },
-              { name: 'Patient Directory', path: '/admin/patients', icon: MdPerson },
-              { name: 'Appointments Docket', path: '/admin/appointments', icon: MdEventNote }
-            ]
-          },
-          {
-            title: 'Diagnostics & System',
-            items: [
-              { name: 'Laboratory Suite', path: '/admin/laboratory', icon: MdBiotech },
-              { name: 'User Management', path: '/admin/users', icon: MdPeople },
-              { name: 'Reports & Audit', path: '/admin/reports', icon: MdBarChart },
-              { name: 'Hospital Settings', path: '/admin/settings', icon: MdSettings }
-            ]
-          },
-          {
-            title: 'My Account',
-            items: [
-              { name: 'Admin Profile', path: '/admin/profile', icon: MdPerson }
-            ]
           }
         ];
+
+        if (clinicalItems.length > 0) {
+          sections.push({
+            title: 'Clinical Operations',
+            items: clinicalItems
+          });
+        }
+
+        if (diagnosticItems.length > 0) {
+          sections.push({
+            title: 'Diagnostics & System',
+            items: diagnosticItems
+          });
+        }
+
+        sections.push({
+          title: 'My Account',
+          items: [
+            { name: 'Admin Profile', path: '/admin/profile', icon: MdPerson }
+          ]
+        });
+
+        return sections;
+      }
       case 'doctor':
         return [
           {

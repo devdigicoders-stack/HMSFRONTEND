@@ -15,7 +15,8 @@ export const AreaChartCard = ({
   gradientId = 'greenGradient',
   badgeText = '+16.8% High Activity',
   badgePositive = true,
-  className = ''
+  className = '',
+  style = {}
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
@@ -52,7 +53,7 @@ export const AreaChartCard = ({
   const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`;
 
   return (
-    <GlassCard className={`p-4 ${className}`}>
+    <GlassCard className={`p-4 h-100 flex flex-col justify-between ${className}`} style={{ height: '100%', ...style }}>
       <div className="flex items-center justify-between mb-3">
         <div>
           <div className="font-semibold text-sm text-slate-800 tracking-tight">{title}</div>
@@ -73,10 +74,16 @@ export const AreaChartCard = ({
       </div>
 
       <div className="relative w-full overflow-hidden">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-auto overflow-visible select-none"
-        >
+        {safeData.every((v) => Number(v) === 0) ? (
+          <div className="w-full h-[180px] flex flex-col items-center justify-center text-slate-400 bg-slate-50/60 rounded-xl border border-dashed border-slate-200">
+            <span className="text-xs font-semibold text-slate-500">No Patient Intake Activity</span>
+            <span className="text-[11px] text-slate-400 mt-1">Appointments booked over the last 7 days will graph here in real-time</span>
+          </div>
+        ) : (
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="w-full h-auto overflow-visible select-none"
+          >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity="0.28" />
@@ -157,6 +164,7 @@ export const AreaChartCard = ({
             </g>
           ))}
         </svg>
+        )}
 
         {/* Hover Floating Tooltip */}
         {hoveredIdx !== null && (
@@ -189,12 +197,12 @@ export const DonutChartCard = ({
     { label: 'Pending', value: 14, color: '#F59E0B' },
     { label: 'Cancelled', value: 6, color: '#F43F5E' }
   ],
-  className = ''
+  className = '',
+  style = {}
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const rawTotal = segments.reduce((sum, s) => sum + (Number(s.value) || 0), 0);
-  const total = rawTotal || 1;
   const radius = 42;
   const strokeWidth = 14;
   const circumference = 2 * Math.PI * radius;
@@ -202,15 +210,15 @@ export const DonutChartCard = ({
   let cumulativePercent = 0;
 
   return (
-    <GlassCard className={`p-4 ${className}`}>
+    <GlassCard className={`p-4 h-100 flex flex-col justify-between ${className}`} style={{ height: '100%', ...style }}>
       <div className="mb-3">
         <div className="font-semibold text-sm text-slate-800 tracking-tight">{title}</div>
         <div className="text-xs text-slate-500 font-normal">{subtitle}</div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row items-center justify-between gap-4">
         {/* SVG Circular Ring */}
-        <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
+        <div className="relative w-32 h-32 flex items-center justify-center shrink-0">
           <svg className="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
             {/* Background Base Ring */}
             <circle
@@ -222,10 +230,11 @@ export const DonutChartCard = ({
               strokeWidth={strokeWidth}
             />
 
-            {/* Segments */}
-            {segments.map((seg, idx) => {
+            {/* Segments - Render only when total > 0 */}
+            {rawTotal > 0 && segments.map((seg, idx) => {
               const val = Number(seg.value) || 0;
-              const percent = rawTotal > 0 ? val / rawTotal : 0;
+              if (val <= 0) return null;
+              const percent = val / rawTotal;
               const strokeDasharray = `${percent * circumference} ${circumference}`;
               const strokeDashoffset = -cumulativePercent * circumference;
               cumulativePercent += percent;
@@ -262,7 +271,7 @@ export const DonutChartCard = ({
         </div>
 
         {/* Legend List */}
-        <div className="flex-1 w-full flex flex-col gap-2">
+        <div className="flex-1 w-full flex flex-col gap-1.5 overflow-hidden">
           {segments.map((seg, idx) => {
             const val = Number(seg.value) || 0;
             const pct = rawTotal > 0 ? Math.round((val / rawTotal) * 100) : 0;
@@ -272,17 +281,17 @@ export const DonutChartCard = ({
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 className={`flex items-center justify-between p-1.5 rounded-lg transition-all cursor-pointer ${
-                  hoveredIdx === idx ? 'bg-slate-50 scale-[1.02]' : ''
+                  hoveredIdx === idx ? 'bg-slate-50 scale-[1.01]' : ''
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0 pr-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: seg.color }}
                   />
-                  <span className="text-xs font-medium text-slate-700">{seg.label}</span>
+                  <span className="text-xs font-medium text-slate-700 truncate" title={seg.label}>{seg.label}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <span className="text-xs font-bold text-slate-800">{val}</span>
                   <span className="text-[11px] font-semibold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
                     {pct}%
@@ -314,12 +323,13 @@ export const BarChartCard = ({
     { name: 'Scheduled', color: '#10B981' },
     { name: 'Discharged', color: '#0E9FAD' }
   ],
-  className = ''
+  className = '',
+  style = {}
 }) => {
   const maxVal = Math.max(...bars.flatMap((b) => [b.val1, b.val2]), 1);
 
   return (
-    <GlassCard className={`p-4 ${className}`}>
+    <GlassCard className={`p-4 h-100 flex flex-col justify-between ${className}`} style={{ height: '100%', ...style }}>
       <div className="flex items-center justify-between mb-4">
         <div>
           <div className="font-semibold text-sm text-slate-800 tracking-tight">{title}</div>

@@ -347,7 +347,7 @@ const AppointmentManagement = () => {
     {
       header: 'OPD Actions',
       render: (a) => (
-        <div className="d-flex align-items-center gap-1 flex-wrap">
+        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
           {/* Print Slip Button on every row */}
           <button
             type="button"
@@ -360,7 +360,8 @@ const AppointmentManagement = () => {
               padding: '0.2rem 0.5rem',
               backgroundColor: '#F0FDF4',
               color: '#059669',
-              borderColor: '#A7F3D0'
+              borderColor: '#A7F3D0',
+              whiteSpace: 'nowrap'
             }}
           >
             <IoPrintOutline size={15} /> Token Slip
