@@ -13,7 +13,8 @@ import {
   IoSearchOutline,
   IoShieldCheckmarkOutline,
   IoPersonOutline,
-  IoMailOutline
+  IoMailOutline,
+  IoEyeOutline
 } from 'react-icons/io5';
 
 const SuperAdminQuotaRequestsPage = () => {
@@ -30,6 +31,9 @@ const SuperAdminQuotaRequestsPage = () => {
   const [reviewNotes, setReviewNotes] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+
+  // View Dossier Modal State
+  const [viewingReq, setViewingReq] = useState(null);
 
   useEffect(() => {
     fetchRequests();
@@ -197,28 +201,39 @@ const SuperAdminQuotaRequestsPage = () => {
       header: 'Action / Review',
       align: 'right',
       render: (row) => (
-        row.status === 'pending' ? (
-          <div className="d-flex align-items-center justify-content-end gap-1.5">
-            <button
-              onClick={() => handleOpenReview(row, 'approve')}
-              className="btn btn-sm btn-success d-flex align-items-center gap-1"
-              style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.24rem 0.6rem' }}
-            >
-              <IoCheckmarkCircleOutline size={14} /> Approve & Expand
-            </button>
-            <button
-              onClick={() => handleOpenReview(row, 'reject')}
-              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
-              style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.24rem 0.6rem' }}
-            >
-              <IoCloseCircleOutline size={14} /> Reject
-            </button>
-          </div>
-        ) : (
-          <span style={{ fontSize: '0.76rem', color: '#64748B' }}>
-            Reviewed by {row.reviewedBy?.name || 'SuperAdmin'}
-          </span>
-        )
+        <div className="d-flex align-items-center justify-content-end gap-1.5" style={{ whiteSpace: 'nowrap' }}>
+          <button
+            type="button"
+            onClick={() => setViewingReq(row)}
+            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+            style={{ fontSize: '0.74rem', fontWeight: 650, padding: '0.24rem 0.55rem' }}
+            title="View Full Enquiry Dossier"
+          >
+            <IoEyeOutline size={14} color="#0D9488" /> View
+          </button>
+          {row.status === 'pending' ? (
+            <>
+              <button
+                onClick={() => handleOpenReview(row, 'approve')}
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.24rem 0.6rem' }}
+              >
+                <IoCheckmarkCircleOutline size={14} /> Approve & Expand
+              </button>
+              <button
+                onClick={() => handleOpenReview(row, 'reject')}
+                className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1"
+                style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.24rem 0.6rem' }}
+              >
+                <IoCloseCircleOutline size={14} /> Reject
+              </button>
+            </>
+          ) : (
+            <span style={{ fontSize: '0.74rem', color: '#64748B' }}>
+              Reviewed by {row.reviewedBy?.name || 'SuperAdmin'}
+            </span>
+          )}
+        </div>
       )
     }
   ];
@@ -353,6 +368,177 @@ const SuperAdminQuotaRequestsPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* View Full Enquiry Dossier Modal */}
+      {viewingReq && (
+        <Modal
+          isOpen={!!viewingReq}
+          onClose={() => setViewingReq(null)}
+          title="Hospital Quota Expansion Inquiry Dossier"
+        >
+          <div>
+            {/* Admin identity header */}
+            <div className="p-3 mb-3 rounded-2 border d-flex align-items-center justify-content-between" style={{ backgroundColor: '#F8FAFC' }}>
+              <div className="d-flex align-items-center gap-2.5">
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
+                    backgroundColor: '#E0F2FE',
+                    color: '#0369A1',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700
+                  }}
+                >
+                  {viewingReq.admin?.name?.charAt(0).toUpperCase() || 'A'}
+                </div>
+                <div>
+                  <strong style={{ fontSize: '0.92rem', color: '#0F172A' }}>{viewingReq.admin?.name}</strong>
+                  <div style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                    {viewingReq.admin?.email} • {viewingReq.admin?.phone || 'No phone'}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`badge ${
+                  viewingReq.status === 'approved'
+                    ? 'bg-success'
+                    : viewingReq.status === 'rejected'
+                    ? 'bg-danger'
+                    : 'bg-warning text-dark'
+                }`}
+                style={{ textTransform: 'capitalize', fontWeight: 700, fontSize: '0.75rem' }}
+              >
+                {viewingReq.status}
+              </span>
+            </div>
+
+            {/* Quota details */}
+            <div className="row g-2 mb-3">
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center bg-light">
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Resource Wing</small>
+                  <strong style={{ fontSize: '0.86rem', color: '#0F172A', textTransform: 'uppercase' }}>
+                    {viewingReq.resourceType}
+                  </strong>
+                </div>
+              </div>
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center bg-light">
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Current Quota</small>
+                  <strong style={{ fontSize: '1rem', color: '#64748B' }}>
+                    {viewingReq.currentLimit}
+                  </strong>
+                </div>
+              </div>
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center" style={{ backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }}>
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Requested Extra</small>
+                  <strong style={{ fontSize: '1.05rem', color: '#0D9488' }}>
+                    +{viewingReq.requestedAdditional}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Ceiling target */}
+            <div className="p-2.5 mb-3 rounded border text-center bg-white">
+              <span style={{ fontSize: '0.82rem', color: '#334155' }}>
+                New Proposed Capacity Limit: <strong>{viewingReq.currentLimit + viewingReq.requestedAdditional}</strong>
+              </span>
+            </div>
+
+            {/* Administrator reason */}
+            <div className="mb-3">
+              <label className="form-label-custom mb-1" style={{ fontSize: '0.8rem' }}>Administrator's Stated Reason / Business Need</label>
+              <div
+                className="p-3 rounded border"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  fontSize: '0.84rem',
+                  color: '#1E293B',
+                  lineHeight: 1.6,
+                  maxHeight: '160px',
+                  overflowY: 'auto'
+                }}
+              >
+                {viewingReq.reason}
+              </div>
+            </div>
+
+            {/* SuperAdmin notes if processed */}
+            {viewingReq.status !== 'pending' && (
+              <div
+                className="p-3 mb-3 rounded-2 border"
+                style={{
+                  backgroundColor: viewingReq.status === 'approved' ? '#F0FDF4' : '#FEF2F2',
+                  borderColor: viewingReq.status === 'approved' ? '#BBF7D0' : '#FECDD3'
+                }}
+              >
+                <div className="d-flex align-items-center justify-content-between mb-1">
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: viewingReq.status === 'approved' ? '#15803D' : '#991B1B' }}>
+                    Decision: {viewingReq.status === 'approved' ? `Approved (+${viewingReq.approvedAdditional ?? viewingReq.requestedAdditional})` : 'Declined'}
+                  </span>
+                  <small style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                    Reviewed: {viewingReq.reviewedAt ? new Date(viewingReq.reviewedAt).toLocaleString() : ''}
+                  </small>
+                </div>
+                {viewingReq.reviewNotes && (
+                  <div style={{ fontSize: '0.78rem', color: '#475569', fontStyle: 'italic', marginTop: '0.2rem' }}>
+                    Review Remarks: "{viewingReq.reviewNotes}"
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Timestamps */}
+            <div className="d-flex justify-content-between text-muted pt-2 border-top" style={{ fontSize: '0.74rem' }}>
+              <span>Submitted: {new Date(viewingReq.createdAt).toLocaleString()}</span>
+              <span>Ref ID: #{viewingReq._id}</span>
+            </div>
+
+            <div className="d-flex justify-content-between align-items-center mt-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setViewingReq(null)}
+                className="btn btn-light border"
+                style={{ fontSize: '0.84rem', fontWeight: 650 }}
+              >
+                Close
+              </button>
+              {viewingReq.status === 'pending' && (
+                <div className="d-flex gap-2">
+                  <button
+                    onClick={() => {
+                      const reqCopy = viewingReq;
+                      setViewingReq(null);
+                      handleOpenReview(reqCopy, 'reject');
+                    }}
+                    className="btn btn-sm btn-outline-danger"
+                    style={{ fontWeight: 700 }}
+                  >
+                    Reject
+                  </button>
+                  <button
+                    onClick={() => {
+                      const reqCopy = viewingReq;
+                      setViewingReq(null);
+                      handleOpenReview(reqCopy, 'approve');
+                    }}
+                    className="btn btn-sm btn-success"
+                    style={{ fontWeight: 700 }}
+                  >
+                    Approve & Expand
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

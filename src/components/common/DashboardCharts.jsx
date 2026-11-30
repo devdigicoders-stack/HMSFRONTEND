@@ -230,6 +230,19 @@ export const DonutChartCard = ({
               strokeWidth={strokeWidth}
             />
 
+            {/* Empty State Ring indicator when total is 0 */}
+            {rawTotal === 0 && (
+              <circle
+                cx="60"
+                cy="60"
+                r={radius}
+                fill="transparent"
+                stroke="#E2E8F0"
+                strokeWidth={strokeWidth}
+                strokeDasharray="4 4"
+              />
+            )}
+
             {/* Segments - Render only when total > 0 */}
             {rawTotal > 0 && segments.map((seg, idx) => {
               const val = Number(seg.value) || 0;
@@ -250,7 +263,7 @@ export const DonutChartCard = ({
                   strokeWidth={hoveredIdx === idx ? strokeWidth + 3 : strokeWidth}
                   strokeDasharray={strokeDasharray}
                   strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
+                  strokeLinecap={percent < 0.99 ? "round" : "butt"}
                   className="transition-all duration-200 cursor-pointer"
                   onMouseEnter={() => setHoveredIdx(idx)}
                   onMouseLeave={() => setHoveredIdx(null)}

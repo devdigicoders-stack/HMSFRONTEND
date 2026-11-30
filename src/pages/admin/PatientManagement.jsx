@@ -341,41 +341,42 @@ const PatientManagement = () => {
     },
     {
       header: 'Admin Actions',
+      align: 'right',
+      cellStyle: { width: '220px', minWidth: '220px' },
       render: (p) => (
-        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
-            title="View Full Dossier"
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
+          <ActionBtn
+            variant="view"
+            label="Dossier"
+            title="View Full Patient Dossier"
+            size="sm"
             onClick={() => setProfileUserId(p.user?._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', whiteSpace: 'nowrap' }}
-          >
-            <IoInformationCircleOutline size={15} color="#0284C7" /> View
-          </button>
+          />
           <ActionBtn
             variant="edit"
             label="Edit"
+            title="Edit Patient Details"
             size="sm"
             onClick={() => openEditPatient(p)}
           />
           <ActionBtn
             variant="history"
             label="History"
+            title="Medical History"
             size="sm"
             onClick={() => openPatientHistory(p)}
           />
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+          <ActionBtn
+            variant="security"
+            label="Password"
             title="Reset Patient Password"
+            size="sm"
             onClick={() => setResetPasswordUser(p.user)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
-          >
-            <IoKeyOutline size={14} /> Password
-          </button>
+          />
           <ActionBtn
             variant="delete"
             label="Delete"
+            title="Delete Patient Record"
             size="sm"
             onClick={() => setDeleteConfirmPatient(p)}
           />
@@ -457,6 +458,10 @@ const PatientManagement = () => {
             columns={columns}
             data={patients}
             loading={loading}
+            page={page}
+            limit={10}
+            total={total}
+            onPageChange={(p) => setPage(p)}
             emptyMessage="No registered patients matching query."
           />
         ) : loading ? (

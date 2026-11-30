@@ -50,6 +50,8 @@ const DoctorManagement = () => {
   // Search & Filter
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
 
   // Edit Modal State
   const [selectedDoctor, setSelectedDoctor] = useState(null);
@@ -363,20 +365,21 @@ const DoctorManagement = () => {
     },
     {
       header: 'Admin Actions',
+      align: 'right',
+      cellStyle: { width: '220px', minWidth: '220px' },
       render: (d) => (
-        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
+          <ActionBtn
+            variant="view"
+            label="Profile"
             title="View Full Clinical Dossier"
+            size="sm"
             onClick={() => setProfileUserId(d.user?._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', whiteSpace: 'nowrap' }}
-          >
-            <IoInformationCircleOutline size={15} color="#0284C7" /> View
-          </button>
+          />
           <ActionBtn
             variant="edit"
             label="Edit"
+            title="Edit Doctor Details"
             size="sm"
             onClick={() => {
               setSelectedDoctor({ ...d });
@@ -384,23 +387,23 @@ const DoctorManagement = () => {
             }}
           />
           <ActionBtn
-            variant="view"
+            variant="calendar"
             label="Schedule"
+            title="Manage Clinical Schedule"
             size="sm"
             onClick={() => openDoctorSchedule(d)}
           />
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+          <ActionBtn
+            variant="security"
+            label="Password"
             title="Reset Doctor Login Password"
+            size="sm"
             onClick={() => setResetPasswordUser(d.user)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.2rem 0.5rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
-          >
-            <IoKeyOutline size={14} /> Password
-          </button>
+          />
           <ActionBtn
             variant="delete"
-            label="Delete Doctor"
+            label="Delete"
+            title="Delete Doctor"
             size="sm"
             onClick={() => setDeleteDoctorModal(d)}
           />
@@ -487,6 +490,10 @@ const DoctorManagement = () => {
             columns={columns}
             data={filteredDoctors}
             loading={loading}
+            page={page}
+            limit={limit}
+            total={filteredDoctors.length}
+            onPageChange={(p) => setPage(p)}
             emptyMessage="No doctors matching search criteria."
           />
         ) : loading ? (

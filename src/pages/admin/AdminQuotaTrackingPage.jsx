@@ -5,6 +5,7 @@ import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
 import RequestQuotaModal from '../../components/common/RequestQuotaModal';
+import Modal from '../../components/common/Modal';
 import {
   IoAddCircleOutline,
   IoTimeOutline,
@@ -12,7 +13,8 @@ import {
   IoCloseCircleOutline,
   IoRefreshOutline,
   IoSearchOutline,
-  IoInformationCircleOutline
+  IoInformationCircleOutline,
+  IoEyeOutline
 } from 'react-icons/io5';
 import { MdAssignment, MdLocalHospital, MdHotel, MdBiotech, MdDomain, MdPeople } from 'react-icons/md';
 
@@ -34,6 +36,9 @@ const AdminQuotaTrackingPage = () => {
   // New Request Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalResource, setModalResource] = useState('doctors');
+
+  // View Inquiry Modal State
+  const [viewingRequest, setViewingRequest] = useState(null);
 
   useEffect(() => {
     fetchRequests();
@@ -199,9 +204,24 @@ const AdminQuotaTrackingPage = () => {
     {
       header: 'Submitted Date',
       render: (r) => (
-        <span style={{ fontSize: '0.78rem', color: '#64748B' }}>
+        <span style={{ fontSize: '0.78rem', color: '#64748B', whiteSpace: 'nowrap' }}>
           {new Date(r.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
         </span>
+      )
+    },
+    {
+      header: 'Actions',
+      align: 'right',
+      render: (r) => (
+        <button
+          type="button"
+          onClick={() => setViewingRequest(r)}
+          className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+          style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.22rem 0.55rem', whiteSpace: 'nowrap' }}
+          title="View full enquiry details"
+        >
+          <IoEyeOutline size={15} color="#0D9488" /> View
+        </button>
       )
     }
   ];
@@ -306,6 +326,130 @@ const AdminQuotaTrackingPage = () => {
         currentUsage={0}
         onSuccess={() => fetchRequests()}
       />
+
+      {/* View Inquiry Dossier Modal */}
+      {viewingRequest && (
+        <Modal
+          isOpen={!!viewingRequest}
+          onClose={() => setViewingRequest(null)}
+          title="Quota Extension Inquiry Dossier"
+        >
+          <div>
+            {/* Header Status Card */}
+            <div className="p-3 mb-3 rounded-2 border d-flex align-items-center justify-content-between" style={{ backgroundColor: '#F8FAFC' }}>
+              <div>
+                <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>REFERENCE INQUIRY ID</small>
+                <strong style={{ fontSize: '0.92rem', color: '#0F172A', fontFamily: 'monospace' }}>
+                  #{viewingRequest._id?.toUpperCase()}
+                </strong>
+              </div>
+              <div>
+                {getStatusBadge(viewingRequest.status)}
+              </div>
+            </div>
+
+            {/* Metrics Breakdown */}
+            <div className="row g-2 mb-3">
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center bg-light">
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Resource Wing</small>
+                  <strong style={{ fontSize: '0.86rem', color: '#0F172A', textTransform: 'capitalize' }}>
+                    {resourceLabels[viewingRequest.resourceType]?.label || viewingRequest.resourceType}
+                  </strong>
+                </div>
+              </div>
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center bg-light">
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Current Base Limit</small>
+                  <strong style={{ fontSize: '1rem', color: '#64748B' }}>
+                    {viewingRequest.currentLimit}
+                  </strong>
+                </div>
+              </div>
+              <div className="col-4">
+                <div className="p-2.5 rounded border text-center" style={{ backgroundColor: '#F0FDFA', borderColor: '#99F6E4' }}>
+                  <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>Requested Additional</small>
+                  <strong style={{ fontSize: '1.05rem', color: '#0D9488' }}>
+                    +{viewingRequest.requestedAdditional}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Target Capacity */}
+            <div className="p-2.5 mb-3 rounded border text-center bg-white">
+              <span style={{ fontSize: '0.8rem', color: '#475569' }}>
+                Requested Expansion Goal: <strong>{viewingRequest.currentLimit}</strong> ➔ <strong style={{ color: '#0D9488' }}>{viewingRequest.newTotalLimit}</strong> total capacity
+              </span>
+            </div>
+
+            {/* Detailed Reason */}
+            <div className="mb-3">
+              <label className="form-label-custom mb-1" style={{ fontSize: '0.8rem' }}>Submitted Justification / Reason</label>
+              <div
+                className="p-3 rounded border"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  fontSize: '0.84rem',
+                  color: '#1E293B',
+                  lineHeight: 1.6,
+                  maxHeight: '160px',
+                  overflowY: 'auto'
+                }}
+              >
+                {viewingRequest.reason}
+              </div>
+            </div>
+
+            {/* SuperAdmin Review Note if reviewed */}
+            {viewingRequest.status !== 'pending' && (
+              <div
+                className="p-3 mb-3 rounded-2 border"
+                style={{
+                  backgroundColor: viewingRequest.status === 'approved' ? '#F0FDF4' : '#FEF2F2',
+                  borderColor: viewingRequest.status === 'approved' ? '#BBF7D0' : '#FECDD3'
+                }}
+              >
+                <div className="d-flex align-items-center justify-content-between mb-1">
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: viewingRequest.status === 'approved' ? '#15803D' : '#991B1B' }}>
+                    Super Administrator Decision
+                  </span>
+                  <small style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                    {viewingRequest.reviewedAt ? new Date(viewingRequest.reviewedAt).toLocaleString() : ''}
+                  </small>
+                </div>
+                <div style={{ fontSize: '0.82rem', color: '#334155', marginTop: '0.3rem' }}>
+                  {viewingRequest.status === 'approved'
+                    ? `Granted +${viewingRequest.approvedAdditional ?? viewingRequest.requestedAdditional} quota allocation to your hospital account.`
+                    : 'The request was declined by the platform administrator.'}
+                </div>
+                {viewingRequest.reviewNotes && (
+                  <div className="mt-2 pt-2 border-top" style={{ fontSize: '0.78rem', color: '#475569', fontStyle: 'italic' }}>
+                    Remarks: "{viewingRequest.reviewNotes}"
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Timestamps footer */}
+            <div className="d-flex justify-content-between text-muted pt-2 border-top" style={{ fontSize: '0.74rem' }}>
+              <span>Created: {new Date(viewingRequest.createdAt).toLocaleString()}</span>
+              <span>Last Updated: {new Date(viewingRequest.updatedAt).toLocaleString()}</span>
+            </div>
+
+            <div className="d-flex justify-content-end mt-3">
+              <button
+                type="button"
+                onClick={() => setViewingRequest(null)}
+                className="btn btn-light border"
+                style={{ fontSize: '0.84rem', fontWeight: 650 }}
+              >
+                Close Dossier
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

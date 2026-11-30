@@ -121,7 +121,9 @@ const UserManagement = () => {
         role: roleFilter,
         status: statusFilter
       });
-      setUsers(res.data.users || []);
+      setUsers(
+        (res.data.users || []).filter((u) => u.role !== 'admin' && u.role !== 'superadmin')
+      );
       setTotal(res.data.total || 0);
     } catch (err) {
       toast.error('Could not load hospital users directory.', {
@@ -396,21 +398,21 @@ const UserManagement = () => {
     {
       header: 'Administrative Actions',
       align: 'right',
+      cellStyle: { width: '220px', minWidth: '220px' },
       render: (u) => (
-        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
+          <ActionBtn
+            variant="view"
+            label="Profile"
             title="View Full Profile Dossier"
+            size="sm"
             onClick={() => setProfileUserId(u._id)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', whiteSpace: 'nowrap' }}
-          >
-            <IoInformationCircleOutline size={15} color="#0284C7" /> View
-          </button>
+          />
 
           <ActionBtn
             variant="edit"
             label="Edit"
+            title="Edit User Profile"
             size="sm"
             onClick={() => {
               setSelectedUser(u);
@@ -418,15 +420,13 @@ const UserManagement = () => {
             }}
           />
 
-          <button
-            type="button"
-            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+          <ActionBtn
+            variant="security"
+            label="Password"
             title="Reset Password"
+            size="sm"
             onClick={() => setResetPasswordUser(u)}
-            style={{ fontSize: '0.76rem', fontWeight: 600, padding: '0.25rem 0.55rem', color: '#B91C1C', whiteSpace: 'nowrap' }}
-          >
-            <IoKeyOutline size={14} /> Password
-          </button>
+          />
 
           <ActionBtn
             variant={u.status === 'active' ? 'deactivate' : 'activate'}
@@ -435,15 +435,13 @@ const UserManagement = () => {
             onClick={() => (u.status === 'active' ? setConfirmUser(u) : handleToggleStatus(u))}
           />
 
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger border d-inline-flex align-items-center"
+          <ActionBtn
+            variant="delete"
+            label="Delete"
             title="Delete User Account"
+            size="sm"
             onClick={() => setDeleteConfirmUser(u)}
-            style={{ padding: '0.25rem 0.45rem', fontSize: '0.76rem', whiteSpace: 'nowrap' }}
-          >
-            <IoTrashOutline size={14} />
-          </button>
+          />
         </div>
       )
     }
@@ -819,7 +817,7 @@ const UserManagement = () => {
                 onChange={(e) => {
                   const role = e.target.value;
                   const rolePrefix =
-                    role === 'doctor' ? 'Doc' : role === 'lab' ? 'Lab' : role === 'admin' ? 'Adm' : 'Pat';
+                    role === 'doctor' ? 'Doc' : role === 'lab' ? 'Lab' : 'Pat';
                   setNewUser({
                     ...newUser,
                     role,
@@ -831,7 +829,6 @@ const UserManagement = () => {
                 <option value="doctor">Doctor / Attending Physician</option>
                 <option value="patient">Patient</option>
                 <option value="lab">Laboratory Specialist</option>
-                <option value="admin">Hospital Administrator</option>
               </select>
             </div>
 
@@ -1141,7 +1138,6 @@ const UserManagement = () => {
                   <option value="doctor">Doctor</option>
                   <option value="patient">Patient</option>
                   <option value="lab">Lab Staff</option>
-                  <option value="admin">Administrator</option>
                 </select>
               </div>
             </div>
