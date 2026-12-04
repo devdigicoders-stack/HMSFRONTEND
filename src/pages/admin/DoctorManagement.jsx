@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { doctorService, userService, appointmentService, departmentService } from '../../services/api';
+import { doctorService, userService, appointmentService, departmentService, bedService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -43,6 +43,7 @@ const DoctorManagement = () => {
   const [doctors, setDoctors] = useState([]);
   const [filteredDoctors, setFilteredDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [availableRooms, setAvailableRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -94,9 +95,16 @@ const DoctorManagement = () => {
 
   const fetchDepartments = async () => {
     try {
-      const res = await departmentService.getDepartments({ limit: 100 });
-      if (res.data?.departments) {
-        setDepartments(res.data.departments);
+      const [deptRes, bedRes] = await Promise.all([
+        departmentService.getDepartments({ limit: 100 }),
+        bedService.getBeds({ limit: 200 })
+      ]);
+      if (deptRes.data?.departments) {
+        setDepartments(deptRes.data.departments);
+      }
+      if (bedRes.data?.beds) {
+        const rooms = [...new Set(bedRes.data.beds.map((b) => b.roomNumber).filter(Boolean))];
+        setAvailableRooms(rooms);
       }
     } catch (err) {
       // fallback
@@ -882,15 +890,27 @@ const DoctorManagement = () => {
             </div>
 
             <div className="col-12 col-md-4">
-              <label className="form-label-custom">Allocated Room <span className="req-star" style={{ color: "#ef4444" }}>*</span></label>
-              <input
-                type="text"
-                required
-                value={newDoctor.roomNumber}
-                onChange={(e) => setNewDoctor({ ...newDoctor, roomNumber: e.target.value })}
-                className="form-control-custom"
-                placeholder="e.g. OPD-102"
-              />
+              <label className="form-label-custom">Allocated Room (Optional)</label>
+              {availableRooms.length > 0 ? (
+                <select
+                  value={newDoctor.roomNumber}
+                  onChange={(e) => setNewDoctor({ ...newDoctor, roomNumber: e.target.value })}
+                  className="form-select-custom"
+                >
+                  <option value="">-- Select Hospital Room --</option>
+                  {availableRooms.map((rm) => (
+                    <option key={rm} value={rm}>{rm}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={newDoctor.roomNumber}
+                  onChange={(e) => setNewDoctor({ ...newDoctor, roomNumber: e.target.value })}
+                  className="form-control-custom"
+                  placeholder="No rooms in IPD/Ward yet"
+                />
+              )}
             </div>
           </div>
 
@@ -999,14 +1019,27 @@ const DoctorManagement = () => {
               </div>
 
               <div className="col-12 col-md-4">
-                <label className="form-label-custom">Room Number</label>
-                <input
-                  type="text"
-                  value={selectedDoctor.roomNumber || ''}
-                  onChange={(e) => setSelectedDoctor({ ...selectedDoctor, roomNumber: e.target.value })}
-                  placeholder="e.g. OPD-102"
-                  className="form-control-custom"
-                />
+                <label className="form-label-custom">Allocated Room (Optional)</label>
+                {availableRooms.length > 0 ? (
+                  <select
+                    value={selectedDoctor.roomNumber || ''}
+                    onChange={(e) => setSelectedDoctor({ ...selectedDoctor, roomNumber: e.target.value })}
+                    className="form-select-custom"
+                  >
+                    <option value="">-- Select Hospital Room --</option>
+                    {availableRooms.map((rm) => (
+                      <option key={rm} value={rm}>{rm}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={selectedDoctor.roomNumber || ''}
+                    onChange={(e) => setSelectedDoctor({ ...selectedDoctor, roomNumber: e.target.value })}
+                    placeholder="No rooms in IPD/Ward yet"
+                    className="form-control-custom"
+                  />
+                )}
               </div>
 
               <div className="col-12 col-md-6">

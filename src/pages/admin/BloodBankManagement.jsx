@@ -8,6 +8,14 @@ import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
 import { IoAddOutline } from 'react-icons/io5';
+import {
+  handlePhoneInput,
+  isValidOptionalPhone,
+  PHONE_PLACEHOLDER,
+  PHONE_PATTERN,
+  PHONE_TITLE,
+  PHONE_ERROR_MSG
+} from '../../utils/phoneValidation';
 
 const BloodBankManagement = () => {
   const { toast } = useToast();
@@ -122,7 +130,16 @@ const BloodBankManagement = () => {
             </div>
             <div className="col-md-6">
               <label className="form-label-custom">Donor Phone</label>
-              <input type="text" className="form-control-custom" value={form.donorPhone} onChange={(e) => setForm({ ...form, donorPhone: e.target.value })} />
+              <input
+                type="tel"
+                maxLength={10}
+                pattern={PHONE_PATTERN}
+                title={PHONE_TITLE}
+                placeholder={PHONE_PLACEHOLDER}
+                className="form-control-custom"
+                value={form.donorPhone}
+                onChange={(e) => setForm({ ...form, donorPhone: handlePhoneInput(e.target.value) })}
+              />
             </div>
             <div className="col-md-4">
               <label className="form-label-custom">Blood Group *</label>
@@ -131,12 +148,12 @@ const BloodBankManagement = () => {
               </select>
             </div>
             <div className="col-md-4">
-              <label className="form-label-custom">Units</label>
-              <input type="number" min="1" className="form-control-custom" value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })} />
+              <label className="form-label-custom">Units *</label>
+              <input type="number" required min="1" max="50" className="form-control-custom" value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })} />
             </div>
             <div className="col-md-4">
               <label className="form-label-custom">Expiry Date *</label>
-              <input type="date" required className="form-control-custom" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+              <input type="date" required min={new Date().toISOString().split('T')[0]} className="form-control-custom" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">

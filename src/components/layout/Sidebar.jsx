@@ -67,11 +67,11 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         if (perms.canManageDepartments !== false) {
           clinicalItems.push({ name: 'Departments', path: '/admin/departments', icon: MdDomain });
         }
-        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
-          clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
-        }
         if (perms.canManageBeds !== false) {
           clinicalItems.push({ name: 'IPD & Ward Management', path: '/admin/ipd', icon: MdHotel });
+        }
+        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
+          clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
         }
         if (perms.canManagePatients !== false) {
           clinicalItems.push({ name: 'Patient Directory', path: '/admin/patients', icon: MdPerson });
@@ -80,25 +80,26 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           clinicalItems.push({ name: 'OPD Management', path: '/admin/opd', icon: MdEventNote });
         }
         clinicalItems.push({ name: 'Emergency & Triage', path: '/admin/emergency', icon: MdLocalHospital });
+        clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
         clinicalItems.push({ name: 'OT Management', path: '/admin/ot', icon: MdAssignment });
         clinicalItems.push({ name: 'Nursing Care', path: '/admin/nursing', icon: MdLocalHospital });
-        clinicalItems.push({ name: 'Blood Bank', path: '/admin/blood-bank', icon: MdBiotech });
-        clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
-        clinicalItems.push({ name: 'Inventory & Stock', path: '/admin/inventory', icon: MdAssignment });
 
         const diagnosticItems = [];
         if (perms.canManageLabs !== false) {
           diagnosticItems.push({ name: 'Laboratory Suite', path: '/admin/laboratory', icon: MdBiotech });
         }
         diagnosticItems.push({ name: 'Radiology & Imaging', path: '/admin/radiology', icon: MdBiotech });
+        diagnosticItems.push({ name: 'Blood Bank', path: '/admin/blood-bank', icon: MdBiotech });
+        diagnosticItems.push({ name: 'Inventory & Stock', path: '/admin/inventory', icon: MdAssignment });
+        diagnosticItems.push({ name: 'Patient Billing', path: '/admin/billing', icon: MdAssignment });
+        diagnosticItems.push({ name: 'Income & Expenses', path: '/admin/accounts', icon: MdBarChart });
+        diagnosticItems.push({ name: 'Insurance Claims (TPA)', path: '/admin/insurance', icon: MdAssignment });
+        diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
         if (perms.canManageStaffs !== false || perms.canManageDoctors !== false) {
           diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
         }
+        diagnosticItems.push({ name: 'HR & Payroll', path: '/admin/hr', icon: MdPeople });
         diagnosticItems.push({ name: 'Reports & Audit', path: '/admin/reports', icon: MdBarChart });
-        diagnosticItems.push({ name: 'Billing & Invoices', path: '/admin/billing', icon: MdAssignment });
-        diagnosticItems.push({ name: 'Accounts Ledger', path: '/admin/accounts', icon: MdBarChart });
-        diagnosticItems.push({ name: 'Insurance & TPA', path: '/admin/insurance', icon: MdAssignment });
-        diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
         diagnosticItems.push({ name: 'Quota Inquiries', path: '/admin/quota-requests', icon: MdAssignment });
         if (perms.canManageSettings !== false) {
           diagnosticItems.push({ name: 'Hospital Settings', path: '/admin/settings', icon: MdSettings });

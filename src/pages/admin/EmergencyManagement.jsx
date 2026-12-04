@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { emergencyService, doctorService } from '../../services/api';
+import { emergencyService, doctorService, patientService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -14,12 +14,15 @@ const EmergencyManagement = () => {
   const { toast } = useToast();
   const [cases, setCases] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [patients, setPatients] = useState([]);
+  const [patientSearch, setPatientSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [triageFilter, setTriageFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
 
   const [form, setForm] = useState({
+    patientId: '',
     patientName: '',
     patientPhone: '',
     age: '',
@@ -33,12 +36,14 @@ const EmergencyManagement = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [erRes, docRes] = await Promise.all([
+      const [erRes, docRes, patRes] = await Promise.all([
         emergencyService.getCases({ triageLevel: triageFilter, search }),
-        doctorService.getDoctors()
+        doctorService.getDoctors(),
+        patientService.getPatients({ limit: 200 })
       ]);
       setCases(erRes.data?.cases || []);
       setDoctors(docRes.data?.doctors || []);
+      setPatients(patRes.data?.patients || []);
     } catch (err) {
       toast.error('Failed to load emergency cases.');
     } finally {
@@ -57,7 +62,8 @@ const EmergencyManagement = () => {
       toast.success('Emergency case registered.');
       setIsAddOpen(false);
       setForm({
-        patientName: '',
+        patientId: '',
+    patientName: '',
         patientPhone: '',
         age: '',
         gender: 'Male',
@@ -174,12 +180,46 @@ const EmergencyManagement = () => {
         <form onSubmit={handleCreate}>
           <div className="row g-3">
             <div className="col-md-6">
-              <label className="form-label-custom">Patient Name *</label>
-              <input type="text" required className="form-control-custom" value={form.patientName} onChange={(e) => setForm({ ...form, patientName: e.target.value })} />
+              <label className="form-label-custom">Search & Select Patient *</label>
+              <input
+                type="text"
+                placeholder="Search patient name or phone..."
+                className="form-control-custom mb-2"
+                value={patientSearch}
+                onChange={(e) => setPatientSearch(e.target.value)}
+              />
+              <select
+                required
+                className="form-select-custom"
+                value={form.patientId}
+                onChange={(e) => {
+                  const selected = patients.find((p) => p.user?._id === e.target.value);
+                  setForm({
+                    ...form,
+                    patientId: e.target.value,
+                    patientName: selected?.user?.name || '',
+                    patientPhone: selected?.user?.phone || '',
+                    gender: selected?.profile?.gender || 'Male'
+                  });
+                }}
+              >
+                <option value="">-- Select Registered Patient --</option>
+                {patients
+                  .filter((p) =>
+                    !patientSearch.trim() ||
+                    p.user?.name?.toLowerCase().includes(patientSearch.toLowerCase()) ||
+                    p.user?.phone?.includes(patientSearch)
+                  )
+                  .map((p) => (
+                    <option key={p.user?._id} value={p.user?._id}>
+                      {p.user?.name} {p.user?.phone ? `(${p.user.phone})` : ''}
+                    </option>
+                  ))}
+              </select>
             </div>
             <div className="col-md-6">
-              <label className="form-label-custom">Phone</label>
-              <input type="text" className="form-control-custom" value={form.patientPhone} onChange={(e) => setForm({ ...form, patientPhone: e.target.value })} />
+              <label className="form-label-custom">Phone (Auto-filled)</label>
+              <input type="text" readOnly className="form-control-custom bg-light" value={form.patientPhone} placeholder="Auto-filled from patient" />
             </div>
             <div className="col-md-4">
               <label className="form-label-custom">Triage Level *</label>

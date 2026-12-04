@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { nursingService, patientService, userService } from '../../services/api';
+import { nursingService, patientService, userService, bedService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -22,6 +22,7 @@ const NursingManagement = () => {
   const [patients, setPatients] = useState([]);
   const [nurses, setNurses] = useState([]);
   const [roster, setRoster] = useState([]);
+  const [activeAdmissions, setActiveAdmissions] = useState([]);
   const [activeView, setActiveView] = useState('care');
   const [isRosterOpen, setIsRosterOpen] = useState(false);
   const [rosterForm, setRosterForm] = useState({ nurseId: '', shift: 'Morning', dutyDate: new Date().toISOString().slice(0, 10), ward: 'General Ward', handoverNotes: '' });
@@ -47,17 +48,19 @@ const NursingManagement = () => {
     let active = true;
     const loadData = async () => {
       try {
-        const [nRes, pRes, uRes, rRes] = await Promise.all([
+        const [nRes, pRes, uRes, rRes, admRes] = await Promise.all([
           nursingService.getNotes({ shift: shiftFilter }),
           patientService.getPatients({ limit: 100 }),
           userService.getUsers({ role: 'nurse', limit: 100 }),
-          nursingService.getDutyRoster({ shift: shiftFilter })
+          nursingService.getDutyRoster({ shift: shiftFilter }),
+          bedService.getActiveAdmissions()
         ]);
         if (!active) return;
         setNotes(nRes.data?.notes || []);
         setPatients(pRes.data?.patients || []);
         setNurses(uRes.data?.users || []);
         setRoster(rRes.data?.roster || []);
+        setActiveAdmissions(admRes.data?.admissions || []);
       } catch {
         if (active) toast.error('Failed to load nursing notes.');
       } finally {
@@ -237,7 +240,21 @@ const NursingManagement = () => {
           <div className="row g-3">
             <div className="col-12">
               <label className="form-label-custom">Patient *</label>
-              <SearchableSelect required value={form.patientId} onChange={(e) => setForm({ ...form, patientId: e.target.value })}
+              <SearchableSelect required value={form.patientId} onChange={(e) => {
+                const pid = e.target.value;
+                const pat = patients.find((p) => p.user?._id === pid);
+                const adm = activeAdmissions.find(
+                  (a) =>
+                    (a.patient?._id || a.patient) === pid ||
+                    (pat?.user?.name && a.patientName?.toLowerCase() === pat.user.name.toLowerCase())
+                );
+                const autoWardBed = adm
+                  ? [adm.bed?.wardType, adm.bed?.roomNumber ? `Room ${adm.bed.roomNumber}` : '', adm.bedNumber || adm.bed?.bedNumber]
+                      .filter(Boolean)
+                      .join(' - ')
+                  : '';
+                setForm({ ...form, patientId: pid, wardBed: autoWardBed });
+              }}
                 placeholder="Select patient"
                 options={patients.map((p) => ({ value: p.user?._id, label: p.user?.name })).filter((o) => o.value)}
                 getOptionValue={(o) => o.value} getOptionLabel={(o) => o.label} emptyText="No patient found" />
