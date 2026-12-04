@@ -98,7 +98,6 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         diagnosticItems.push({ name: 'Billing & Invoices', path: '/admin/billing', icon: MdAssignment });
         diagnosticItems.push({ name: 'Accounts Ledger', path: '/admin/accounts', icon: MdBarChart });
         diagnosticItems.push({ name: 'Insurance & TPA', path: '/admin/insurance', icon: MdAssignment });
-        diagnosticItems.push({ name: 'HR & Payroll', path: '/admin/hr', icon: MdPeople });
         diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
         diagnosticItems.push({ name: 'Quota Inquiries', path: '/admin/quota-requests', icon: MdAssignment });
         if (perms.canManageSettings !== false) {
