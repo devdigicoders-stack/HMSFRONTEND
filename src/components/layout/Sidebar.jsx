@@ -64,11 +64,11 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
       case 'admin': {
         const perms = user?.permissions || {};
         const clinicalItems = [];
-        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
-          clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
-        }
         if (perms.canManageDepartments !== false) {
           clinicalItems.push({ name: 'Departments', path: '/admin/departments', icon: MdDomain });
+        }
+        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
+          clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
         }
         if (perms.canManageBeds !== false) {
           clinicalItems.push({ name: 'IPD & Ward Management', path: '/admin/ipd', icon: MdHotel });
@@ -298,7 +298,11 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
       </div>
 
       {/* Navigation Sections */}
-      <div className={`flex-1 overflow-y-auto overflow-x-hidden ${!isExpanded ? 'p-2' : 'p-3'}`}>
+      <style>{`.sidebar-no-scrollbar::-webkit-scrollbar { display: none; }`}</style>
+      <div
+        className={`flex-1 overflow-y-auto overflow-x-hidden sidebar-no-scrollbar ${!isExpanded ? 'p-2' : 'p-3'}`}
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      >
         {navSections.map((sec, secIdx) => (
           <div key={secIdx} className="mb-2">
             {!isExpanded ? (
