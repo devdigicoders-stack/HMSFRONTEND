@@ -327,22 +327,22 @@ const PatientDashboard = () => {
                 </div>
 
                 <div className="d-flex align-items-baseline gap-3 mb-1">
-                  <h3 style={{ margin: 0, fontWeight: 900, fontSize: '1.75rem', letterSpacing: '-0.02em' }}>
+                  <h3 style={{ margin: 0, fontWeight: 900, fontSize: '1.75rem', letterSpacing: '-0.02em', color: '#FFFFFF' }}>
                     Bed {activeBed.bedNumber}
                   </h3>
-                  <span style={{ fontSize: '1.05rem', fontWeight: 600, opacity: 0.95 }}>
+                  <span style={{ fontSize: '1.05rem', fontWeight: 600, opacity: 0.95, color: '#FFFFFF' }}>
                     {activeBed.wardType}
                   </span>
                 </div>
 
-                <div style={{ fontSize: '0.88rem', opacity: 0.92, marginTop: '4px' }}>
+                <div style={{ fontSize: '0.88rem', opacity: 0.92, marginTop: '4px', color: '#FFFFFF' }}>
                   🏥 <b>Department:</b> {activeBed.department?.name || 'Inpatient Care'} ({activeBed.department?.code || 'BLOCK'})
                   {activeBed.roomNumber && <span> • <b>Room:</b> {activeBed.roomNumber}</span>}
                   {activeBed.floor && <span> • <b>Floor:</b> {activeBed.floor}</span>}
                 </div>
 
                 {activeBed.attendingDoctor && (
-                  <div style={{ fontSize: '0.84rem', opacity: 0.9, marginTop: '6px' }}>
+                  <div style={{ fontSize: '0.84rem', opacity: 0.9, marginTop: '6px', color: '#FFFFFF' }}>
                     👨‍⚕️ <b>Attending Doctor:</b> Dr. {activeBed.attendingDoctor?.name || 'Physician Incharge'}
                   </div>
                 )}
@@ -353,10 +353,10 @@ const PatientDashboard = () => {
                   className="d-inline-block text-start p-3 rounded-2"
                   style={{ backgroundColor: 'rgba(255, 255, 255, 0.14)', backdropFilter: 'blur(8px)', minWidth: 200 }}
                 >
-                  <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', opacity: 0.85, fontWeight: 700 }}>
+                  <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', opacity: 0.85, fontWeight: 700, color: '#FFFFFF' }}>
                     Inpatient Rate & Schedule
                   </div>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '2px' }}>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '2px', color: '#FFFFFF' }}>
                     ₹{activeBed.dailyCharge?.toLocaleString('en-IN') || '0'}<span style={{ fontSize: '0.8rem', fontWeight: 500 }}>/day</span>
                   </div>
                   {activeBed.expectedCheckOutTime && (

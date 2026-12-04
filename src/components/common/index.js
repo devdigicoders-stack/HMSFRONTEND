@@ -12,5 +12,6 @@ export { default as EmptyState } from './EmptyState';
 export { default as ErrorState } from './ErrorState';
 export { default as LoadingSpinner } from './LoadingSpinner';
 export { default as HospitalBrandLogo } from './HospitalBrandLogo';
+export { default as SearchableSelect } from './SearchableSelect';
 export { default as ProtectedRoute } from './ProtectedRoute';
 export { default as RoleBasedRoute } from './RoleBasedRoute';

@@ -9,6 +9,7 @@ import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import RequestQuotaModal from '../../components/common/RequestQuotaModal';
+import SearchableSelect from '../../components/common/SearchableSelect';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -148,7 +149,11 @@ const BedManagement = () => {
   const fetchRegisteredPatients = async () => {
     try {
       const res = await patientService.getPatients({ limit: 150 });
-      setRegisteredPatients(res.data?.patients || []);
+      const activePatients = (res.data?.patients || []).filter((patient) => {
+        const account = patient?.user || patient;
+        return !account.status || account.status === 'active';
+      });
+      setRegisteredPatients(activePatients);
     } catch (err) {
       console.warn('Could not load patients list', err);
     }
@@ -157,7 +162,11 @@ const BedManagement = () => {
   const fetchDoctors = async () => {
     try {
       const res = await doctorService.getDoctors({ limit: 100 });
-      setDoctorsList(res.data?.doctors || []);
+      const activeDoctors = (res.data?.doctors || []).filter((doctor) => {
+        return Boolean(doctor?.user?._id) &&
+          (!doctor.user.status || doctor.user.status === 'active');
+      });
+      setDoctorsList(activeDoctors);
     } catch (err) {
       console.warn('Could not load doctors list', err);
     }
@@ -348,6 +357,10 @@ const BedManagement = () => {
 
   // ==================== PATIENT CHECK-IN (ADMIT) ==================== //
   const handleOpenCheckIn = (bed) => {
+    if (!bed?._id) {
+      toast.error('This bed record is invalid. Refresh the bed list and try again.');
+      return;
+    }
     setSelectedBed(bed);
     setCheckInForm({
       ...initialCheckInForm,
@@ -382,20 +395,55 @@ const BedManagement = () => {
 
   const handleExecuteCheckIn = async (e) => {
     e.preventDefault();
-    if (!checkInForm.patientName?.trim()) {
-      toast.error('Patient Name is required for bed admission');
+    if (!checkInForm.patientName?.trim() || checkInForm.patientName.trim().length < 2) {
+      toast.error('A valid Patient Name is required for bed admission');
       return;
+    }
+    if (!checkInForm.patient) {
+      toast.error('Please select a registered patient');
+      return;
+    }
+    if (!checkInForm.attendingDoctor) {
+      toast.error('Please select an attending doctor');
+      return;
+    }
+    if (!checkInForm.admissionReason?.trim() || checkInForm.admissionReason.trim().length < 3) {
+      toast.error('Admission reason is required');
+      return;
+    }
+    if (checkInForm.expectedCheckOutTime) {
+      const checkIn = new Date(checkInForm.checkInTime);
+      const expectedOut = new Date(checkInForm.expectedCheckOutTime);
+      if (Number.isNaN(checkIn.getTime()) || Number.isNaN(expectedOut.getTime()) || expectedOut <= checkIn) {
+        toast.error('Expected discharge time must be after admission time');
+        return;
+      }
     }
 
     try {
       setSubmitting(true);
-      await bedService.checkIn(selectedBed._id, checkInForm);
+      if (!selectedBed?._id) {
+        throw new Error('Selected bed is missing. Refresh and select the bed again.');
+      }
+      const freshBeds = await bedService.getBeds({ page: 1, limit: 1000 });
+      const freshBed = (freshBeds.data?.beds || []).find((bed) => bed._id === selectedBed._id);
+      if (!freshBed) {
+        setShowCheckInModal(false);
+        fetchBeds();
+        throw new Error('This bed no longer exists or belongs to another hospital. Bed list refreshed.');
+      }
+      if (freshBed.status === 'occupied') {
+        setShowCheckInModal(false);
+        fetchBeds();
+        throw new Error(`Bed ${freshBed.bedNumber} is already occupied.`);
+      }
+      await bedService.checkIn(freshBed._id, checkInForm);
       toast.success(`Patient admitted to bed ${selectedBed.bedNumber} successfully`);
       setShowCheckInModal(false);
       fetchBeds();
       fetchSummary();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Admission failed');
+      toast.error(err.response?.data?.message || err.message || 'Admission failed');
     } finally {
       setSubmitting(false);
     }
@@ -421,6 +469,10 @@ const BedManagement = () => {
     e.preventDefault();
     if (!transferForm.targetBedId) {
       toast.error('Please select destination target bed');
+      return;
+    }
+    if (!transferForm.transferReason?.trim() || transferForm.transferReason.trim().length < 3) {
+      toast.error('Please provide a transfer reason');
       return;
     }
 
@@ -450,6 +502,21 @@ const BedManagement = () => {
 
   const handleExecuteCheckOut = async (e) => {
     e.preventDefault();
+    if (!checkOutForm.actualCheckOutTime) {
+      toast.error('Actual discharge time is required');
+      return;
+    }
+    if (!checkOutForm.dischargeNotes?.trim() || checkOutForm.dischargeNotes.trim().length < 3) {
+      toast.error('Discharge summary / notes are required');
+      return;
+    }
+    if (
+      selectedBed?.admissionDate &&
+      new Date(checkOutForm.actualCheckOutTime) < new Date(selectedBed.admissionDate)
+    ) {
+      toast.error('Discharge time cannot be before admission time');
+      return;
+    }
     try {
       setSubmitting(true);
       const res = await bedService.checkOut(selectedBed._id, checkOutForm);
@@ -1228,23 +1295,20 @@ const BedManagement = () => {
             <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
               Select Registered Patient (Auto-fills name & contact phone)
             </label>
-            <select
+            <SearchableSelect
               value={checkInForm.patient}
               onChange={handlePatientSelectChange}
-              className="form-select-custom"
-            >
-              <option value="">-- Choose Existing Patient or Enter Manually Below --</option>
-              {registeredPatients.map((p) => {
+              placeholder="Choose existing patient or enter manually"
+              options={registeredPatients.map((p) => {
                 const idVal = p.user?._id || p._id;
                 const nameVal = p.user?.name || p.name || 'Unnamed';
                 const phoneVal = p.user?.phone || p.phone || p.profile?.emergencyContact?.phone || '';
-                return (
-                  <option key={idVal} value={idVal}>
-                    {nameVal} {phoneVal ? `(${phoneVal})` : ''}
-                  </option>
-                );
+                return { value: idVal, label: `${nameVal}${phoneVal ? ` (${phoneVal})` : ''}` };
               })}
-            </select>
+              getOptionValue={(option) => option.value}
+              getOptionLabel={(option) => option.label}
+              emptyText="No registered patient found"
+            />
           </div>
 
           <div className="row g-3 mb-3">
@@ -1279,18 +1343,18 @@ const BedManagement = () => {
             <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
               Attending Physician / Doctor
             </label>
-            <select
+            <SearchableSelect
               value={checkInForm.attendingDoctor}
               onChange={(e) => setCheckInForm({ ...checkInForm, attendingDoctor: e.target.value })}
-              className="form-select-custom"
-            >
-              <option value="">Select Primary Doctor (Optional)</option>
-              {doctorsList.map((doc) => (
-                <option key={doc._id} value={doc._id}>
-                  Dr. {doc.user?.name || doc.name} ({doc.specialization || 'Physician'})
-                </option>
-              ))}
-            </select>
+              placeholder="Select primary doctor"
+              options={doctorsList.map((doc) => ({
+                value: doc.user._id,
+                label: `Dr. ${doc.user?.name || doc.name}${doc.specialization ? ` (${doc.specialization})` : ' (Physician)'}`
+              }))}
+              getOptionValue={(option) => option.value}
+              getOptionLabel={(option) => option.label}
+              emptyText="No doctor found"
+            />
           </div>
 
           <div className="row g-3 mb-3">
@@ -1380,19 +1444,19 @@ const BedManagement = () => {
             <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
               Target Destination Bed <span style={{ color: '#E11D48' }}>*</span>
             </label>
-            <select
+            <SearchableSelect
               required
               value={transferForm.targetBedId}
               onChange={(e) => setTransferForm({ ...transferForm, targetBedId: e.target.value })}
-              className="form-select-custom"
-            >
-              <option value="">-- Choose Available Bed --</option>
-              {availableBedsList.map((b) => (
-                <option key={b._id} value={b._id}>
-                  {b.bedNumber} — {b.department?.name || 'Dept'} ({b.wardType}, {b.roomNumber || 'Room'}) • ₹{b.dailyCharge}/day
-                </option>
-              ))}
-            </select>
+              placeholder="Choose available bed"
+              options={availableBedsList.map((b) => ({
+                value: b._id,
+                label: `${b.bedNumber} — ${b.department?.name || 'Dept'} (${b.wardType}, ${b.roomNumber || 'Room'}) • ₹${b.dailyCharge}/day`
+              }))}
+              getOptionValue={(option) => option.value}
+              getOptionLabel={(option) => option.label}
+              emptyText="No available vacant bed found"
+            />
             {availableBedsList.length === 0 && (
               <div style={{ fontSize: '0.75rem', color: '#E11D48', marginTop: '4px' }}>
                 No available vacant beds currently found. Please free or create a bed first.

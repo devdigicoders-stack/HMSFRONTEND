@@ -8,6 +8,7 @@ import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import SearchableSelect from '../../components/common/SearchableSelect';
 import {
   IoAddOutline,
   IoFlaskOutline,
@@ -244,19 +245,19 @@ const DoctorLabRequests = () => {
         <form onSubmit={handleOrderSubmit}>
           <div className="mb-3">
             <label className="form-label-custom">Select Patient <span className="req-star" style={{ color: "#ef4444" }}>*</span></label>
-            <select
+            <SearchableSelect
               required
               value={formData.patientId}
               onChange={(e) => setFormData({ ...formData, patientId: e.target.value })}
-              className="form-select-custom"
-            >
-              <option value="">-- Choose Patient --</option>
-              {patients.map((pt) => (
-                <option key={pt.user?._id} value={pt.user?._id}>
-                  {pt.user?.name} ({pt.user?.phone || pt.user?.email})
-                </option>
-              ))}
-            </select>
+              placeholder="Choose patient"
+              options={patients.map((pt) => ({
+                value: pt.user?._id,
+                label: `${pt.user?.name || 'Unnamed'} (${pt.user?.phone || pt.user?.email || 'No contact'})`
+              })).filter((option) => option.value)}
+              getOptionValue={(option) => option.value}
+              getOptionLabel={(option) => option.label}
+              emptyText="No assigned patient found"
+            />
           </div>
 
           <div className="mb-3">

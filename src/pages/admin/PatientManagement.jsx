@@ -308,6 +308,9 @@ const PatientManagement = () => {
           <div>
             <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{p.user?.name}</div>
             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{p.user?.email}</div>
+            <div className="font-monospace" style={{ fontSize: '0.72rem', color: 'var(--primary-blue)' }}>
+              {p.profile?.uhid || 'UHID pending'}
+            </div>
           </div>
         </div>
       )
@@ -483,9 +486,11 @@ const PatientManagement = () => {
           >
             {patients.map((p, pIdx) => {
               const patientUserId = p.user?._id || p._id || `patient-${pIdx}`;
-              const displayId = typeof patientUserId === 'string' && patientUserId.length >= 6
-                ? patientUserId.slice(-6).toUpperCase()
-                : String(pIdx + 1).padStart(4, '0');
+              const displayId = p.profile?.uhid || (
+                typeof patientUserId === 'string' && patientUserId.length >= 6
+                  ? `UHID-PENDING-${patientUserId.slice(-6).toUpperCase()}`
+                  : `UHID-PENDING-${String(pIdx + 1).padStart(4, '0')}`
+              );
 
               return (
                 <div
@@ -540,7 +545,7 @@ const PatientManagement = () => {
                             {p.user?.name || 'Patient'}
                           </div>
                           <span className="font-monospace text-secondary" style={{ fontSize: '0.74rem' }}>
-                            PAT-{displayId}
+                            {displayId}
                           </span>
                         </div>
                       </div>

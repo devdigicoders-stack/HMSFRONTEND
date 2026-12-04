@@ -37,11 +37,24 @@ const HospitalSettings = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [branches, setBranches] = useState([]);
+  const [branchForm, setBranchForm] = useState({
+    name: '',
+    code: '',
+    address: '',
+    phone: '',
+    email: '',
+    timezone: 'Asia/Kolkata',
+    isMain: false
+  });
 
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const res = await settingService.getSettings();
+      const [res, branchRes] = await Promise.all([
+        settingService.getSettings(),
+        settingService.getBranches()
+      ]);
       if (res.data?.settings) {
         setSettings({
           ...res.data.settings,
@@ -51,6 +64,7 @@ const HospitalSettings = () => {
           }
         });
       }
+      setBranches(branchRes.data?.branches || []);
     } catch (err) {
       toast.error('Failed to fetch hospital settings from database.');
     } finally {
@@ -61,6 +75,46 @@ const HospitalSettings = () => {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  const handleCreateBranch = async (e) => {
+    e.preventDefault();
+    if (!branchForm.name.trim() || !branchForm.code.trim() || branchForm.address.trim().length < 5) {
+      toast.error('Branch name, code, and address are required.');
+      return;
+    }
+    try {
+      await settingService.createBranch(branchForm);
+      toast.success('Hospital branch created.');
+      setBranchForm({ name: '', code: '', address: '', phone: '', email: '', timezone: 'Asia/Kolkata', isMain: false });
+      const res = await settingService.getBranches();
+      setBranches(res.data?.branches || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create branch.');
+    }
+  };
+
+  const handleToggleBranch = async (branch) => {
+    try {
+      await settingService.updateBranch(branch._id, { isActive: !branch.isActive });
+      toast.success(`Branch ${branch.isActive ? 'deactivated' : 'activated'}.`);
+      const res = await settingService.getBranches();
+      setBranches(res.data?.branches || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update branch.');
+    }
+  };
+
+  const handleDeleteBranch = async (branch) => {
+    if (!window.confirm(`Delete branch ${branch.name}?`)) return;
+    try {
+      await settingService.deleteBranch(branch._id);
+      toast.success('Branch deleted.');
+      const res = await settingService.getBranches();
+      setBranches(res.data?.branches || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete branch.');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -382,6 +436,43 @@ const HospitalSettings = () => {
             </GlassCard>
           </div>
         </div>
+
+        <GlassCard style={{ marginBottom: '1.5rem' }}>
+          <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom" style={{ borderColor: 'var(--border-subtle)' }}>
+            <IoBusinessOutline size={20} color="var(--primary-blue)" />
+            <h5 style={{ margin: 0, fontWeight: 700, fontSize: '1.05rem' }}>Hospital Branches</h5>
+          </div>
+          <form onSubmit={handleCreateBranch} className="row g-2 mb-3">
+            <div className="col-md-3"><input className="form-control-custom" placeholder="Branch name" value={branchForm.name} onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} /></div>
+            <div className="col-md-2"><input className="form-control-custom" placeholder="Code, e.g. MAIN" value={branchForm.code} onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value.toUpperCase() })} /></div>
+            <div className="col-md-3"><input className="form-control-custom" placeholder="Branch address" value={branchForm.address} onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })} /></div>
+            <div className="col-md-2"><input className="form-control-custom" placeholder="Phone" value={branchForm.phone} onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })} /></div>
+            <div className="col-md-2 d-grid"><button type="submit" className="btn-primary-custom">Add Branch</button></div>
+          </form>
+          {branches.length === 0 ? (
+            <div className="text-secondary small">No additional branches configured.</div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table align-middle mb-0">
+                <thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Status</th><th className="text-end">Actions</th></tr></thead>
+                <tbody>
+                  {branches.map((branch) => (
+                    <tr key={branch._id}>
+                      <td><strong>{branch.name}</strong>{branch.isMain ? <span className="badge bg-primary ms-2">Main</span> : null}</td>
+                      <td>{branch.code}</td>
+                      <td>{branch.address}</td>
+                      <td>{branch.isActive ? 'Active' : 'Inactive'}</td>
+                      <td className="text-end">
+                        <button type="button" className="btn btn-sm btn-outline-primary me-2" onClick={() => handleToggleBranch(branch)}>{branch.isActive ? 'Deactivate' : 'Activate'}</button>
+                        {!branch.isMain && <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteBranch(branch)}>Delete</button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </GlassCard>
 
         {/* Action Save Banner */}
         <div className="d-flex justify-content-end gap-3">

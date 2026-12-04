@@ -17,6 +17,18 @@ import UserManagement from './pages/admin/UserManagement';
 import DoctorManagement from './pages/admin/DoctorManagement';
 import DepartmentManagement from './pages/admin/DepartmentManagement';
 import BedManagement from './pages/admin/BedManagement';
+import EmergencyManagement from './pages/admin/EmergencyManagement';
+import RadiologyManagement from './pages/admin/RadiologyManagement';
+import OTManagement from './pages/admin/OTManagement';
+import BillingManagement from './pages/admin/BillingManagement';
+import AccountsManagement from './pages/admin/AccountsManagement';
+import InsuranceManagement from './pages/admin/InsuranceManagement';
+import NursingManagement from './pages/admin/NursingManagement';
+import BloodBankManagement from './pages/admin/BloodBankManagement';
+import AmbulanceManagement from './pages/admin/AmbulanceManagement';
+import InventoryManagement from './pages/admin/InventoryManagement';
+import HRManagement from './pages/admin/HRManagement';
+import NotificationManagement from './pages/admin/NotificationManagement';
 import PatientManagement from './pages/admin/PatientManagement';
 import AppointmentManagement from './pages/admin/AppointmentManagement';
 import LabManagement from './pages/admin/LabManagement';
@@ -43,6 +55,7 @@ import PatientAppointments from './pages/patient/PatientAppointments';
 import PatientMedicalRecords from './pages/patient/PatientMedicalRecords';
 import PatientLabReports from './pages/patient/PatientLabReports';
 import PatientProfilePage from './pages/patient/PatientProfilePage';
+import PatientBilling from './pages/patient/PatientBilling';
 
 // Doctor Pages
 import DoctorDashboard from './pages/doctor/DoctorDashboard';
@@ -59,6 +72,10 @@ import LabQueue from './pages/lab/LabQueue';
 import LabResultEntry from './pages/lab/LabResultEntry';
 import LabTestCatalog from './pages/lab/LabTestCatalog';
 import LabProfilePage from './pages/lab/LabProfilePage';
+import NurseDashboard from './pages/nurse/NurseDashboard';
+import NurseCareRecords from './pages/nurse/NurseCareRecords';
+import NurseDutyRoster from './pages/nurse/NurseDutyRoster';
+import NurseProfile from './pages/nurse/NurseProfile';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
@@ -124,8 +141,22 @@ function App() {
         <Route path="doctors" element={<DoctorManagement />} />
         <Route path="departments" element={<DepartmentManagement />} />
         <Route path="beds" element={<BedManagement />} />
+        <Route path="emergency" element={<EmergencyManagement />} />
+        <Route path="radiology" element={<RadiologyManagement />} />
+        <Route path="ot" element={<OTManagement />} />
+        <Route path="billing" element={<BillingManagement />} />
+        <Route path="accounts" element={<AccountsManagement />} />
+        <Route path="insurance" element={<InsuranceManagement />} />
+        <Route path="nursing" element={<NursingManagement />} />
+        <Route path="blood-bank" element={<BloodBankManagement />} />
+        <Route path="ambulance" element={<AmbulanceManagement />} />
+        <Route path="inventory" element={<InventoryManagement />} />
+        <Route path="hr" element={<HRManagement />} />
+        <Route path="notifications" element={<NotificationManagement />} />
         <Route path="patients" element={<PatientManagement />} />
         <Route path="appointments" element={<AppointmentManagement />} />
+        <Route path="opd" element={<AppointmentManagement />} />
+        <Route path="ipd" element={<BedManagement />} />
         <Route path="laboratory" element={<LabManagement />} />
         <Route path="reports" element={<ReportsSettings />} />
         <Route path="quota-requests" element={<AdminQuotaTrackingPage />} />
@@ -148,6 +179,7 @@ function App() {
         <Route path="appointments" element={<PatientAppointments />} />
         <Route path="medical-records" element={<PatientMedicalRecords />} />
         <Route path="lab-reports" element={<PatientLabReports />} />
+        <Route path="billing" element={<PatientBilling />} />
         <Route path="profile" element={<PatientProfilePage />} />
       </Route>
 
@@ -167,6 +199,21 @@ function App() {
         <Route path="lab-requests" element={<DoctorLabRequests />} />
         <Route path="schedule" element={<DoctorSchedule />} />
         <Route path="profile" element={<DoctorProfilePage />} />
+      </Route>
+
+      {/* Nurse Module */}
+      <Route
+        path="/nurse"
+        element={
+          <ProtectedRoute allowedRoles={['nurse']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="dashboard" element={<NurseDashboard />} />
+        <Route path="care" element={<NurseCareRecords />} />
+        <Route path="roster" element={<NurseDutyRoster />} />
+        <Route path="profile" element={<NurseProfile />} />
       </Route>
 
       {/* Lab Module */}

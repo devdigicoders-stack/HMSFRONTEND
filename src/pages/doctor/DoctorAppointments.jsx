@@ -171,8 +171,19 @@ const DoctorAppointments = () => {
   // Submit Consultation Record & Complete Visit
   const handleSaveConsultation = async (e) => {
     e.preventDefault();
-    if (!consultationData.diagnosis.trim()) {
-      return setError('Primary diagnosis is required to complete consultation.');
+    if (!consultationData.diagnosis.trim() || consultationData.diagnosis.trim().length < 3) {
+      return setError('Primary diagnosis is required and must be at least 3 characters.');
+    }
+    if (consultationData.diagnosis.trim().length > 500) {
+      return setError('Primary diagnosis cannot exceed 500 characters.');
+    }
+    if (consultationData.followUpDate) {
+      const followUp = new Date(consultationData.followUpDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (Number.isNaN(followUp.getTime()) || followUp < today) {
+        return setError('Follow-up date cannot be in the past.');
+      }
     }
 
     setSubmittingConsultation(true);

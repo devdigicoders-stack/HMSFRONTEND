@@ -442,6 +442,15 @@ const ReportsSettings = () => {
                 subtext="Operational clinical units"
               />
             </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Estimated Revenue (MIS)"
+                value={`₹${(stats.estimatedRevenue ?? 0).toLocaleString('en-IN')}`}
+                icon={MdEventNote}
+                variant="success"
+                subtext={`OPD: ₹${(stats.consultationRevenue ?? 0).toLocaleString('en-IN')} • Lab: ₹${(stats.labRevenue ?? 0).toLocaleString('en-IN')}`}
+              />
+            </div>
           </div>
 
           {/* 2. Primary Graphs: Weekly Intake Analytics & Department Patient Mix */}

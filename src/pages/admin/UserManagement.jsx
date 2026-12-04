@@ -11,6 +11,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CredentialsSuccessModal from '../../components/common/CredentialsSuccessModal';
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
+import SearchableSelect from '../../components/common/SearchableSelect';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -528,6 +529,7 @@ const UserManagement = () => {
               <option value="doctor">Doctors Only</option>
               <option value="patient">Patients Only</option>
               <option value="lab">Lab Staff Only</option>
+              <option value="nurse">Nursing Staff Only</option>
             </select>
           </div>
 
@@ -690,7 +692,7 @@ const UserManagement = () => {
                                 : '#1D4ED8'
                           }}
                         >
-                          {u.role === 'lab' ? 'Lab Specialist' : u.role}
+                          {u.role === 'lab' ? 'Lab Specialist' : u.role === 'nurse' ? 'Nursing Staff' : u.role}
                         </span>
                       </div>
                     </div>
@@ -817,7 +819,7 @@ const UserManagement = () => {
                 onChange={(e) => {
                   const role = e.target.value;
                   const rolePrefix =
-                    role === 'doctor' ? 'Doc' : role === 'lab' ? 'Lab' : 'Pat';
+                    role === 'doctor' ? 'Doc' : role === 'lab' ? 'Lab' : role === 'nurse' ? 'Nur' : 'Pat';
                   setNewUser({
                     ...newUser,
                     role,
@@ -829,6 +831,7 @@ const UserManagement = () => {
                 <option value="doctor">Doctor / Attending Physician</option>
                 <option value="patient">Patient</option>
                 <option value="lab">Laboratory Specialist</option>
+                <option value="nurse">Nursing Staff</option>
               </select>
             </div>
 
@@ -953,28 +956,18 @@ const UserManagement = () => {
                   <label className="form-label-custom">
                     Clinical Department <span className="req-star" style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newUser.department}
                     onChange={(e) => setNewUser({ ...newUser, department: e.target.value })}
-                    className="form-select-custom"
                     required
-                  >
-                    {departments.length > 0 ? (
-                      departments.map((dept) => (
-                        <option key={dept._id} value={dept.name}>
-                          {dept.name} ({dept.code || 'DEPT'})
-                        </option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="General OPD">General OPD</option>
-                        <option value="Cardiology">Cardiology</option>
-                        <option value="Neurology">Neurology</option>
-                        <option value="Orthopedics">Orthopedics</option>
-                        <option value="Pediatrics">Pediatrics</option>
-                      </>
-                    )}
-                  </select>
+                    placeholder="Select clinical department"
+                    options={departments.length > 0
+                      ? departments.map((dept) => ({ value: dept.name, label: `${dept.name} (${dept.code || 'DEPT'})` }))
+                      : ['General OPD', 'Cardiology', 'Neurology', 'Orthopedics', 'Pediatrics'].map((name) => ({ value: name, label: name }))}
+                    getOptionValue={(option) => option.value}
+                    getOptionLabel={(option) => option.label}
+                    emptyText="No department found"
+                  />
                 </div>
 
                 <div className="col-12 col-md-6">

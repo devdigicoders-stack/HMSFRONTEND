@@ -105,6 +105,7 @@ export const appointmentService = {
   getAvailableSlots: (doctorId, date) => API.get('/appointments/available-slots', { params: { doctorId, date } }),
   bookAppointment: (data) => API.post('/appointments', data),
   updateStatus: (id, statusData) => API.patch(`/appointments/${id}/status`, statusData),
+  updateVitals: (id, vitalsData) => API.patch(`/appointments/${id}/vitals`, vitalsData),
   reschedule: (id, data) => API.put(`/appointments/${id}/reschedule`, data),
   deleteAppointment: (id) => API.delete(`/appointments/${id}`)
 };
@@ -178,7 +179,11 @@ export const bedService = {
 // ==================== HOSPITAL SETTINGS ==================== //
 export const settingService = {
   getSettings: () => API.get('/settings'),
-  updateSettings: (settingsData) => API.put('/settings', settingsData)
+  updateSettings: (settingsData) => API.put('/settings', settingsData),
+  getBranches: () => API.get('/settings/branches'),
+  createBranch: (data) => API.post('/settings/branches', data),
+  updateBranch: (id, data) => API.patch(`/settings/branches/${id}`, data),
+  deleteBranch: (id) => API.delete(`/settings/branches/${id}`)
 };
 
 // ==================== QUOTA REQUEST SERVICES ==================== //
@@ -186,6 +191,103 @@ export const quotaRequestService = {
   createRequest: (data) => API.post('/quota-requests', data),
   getRequests: (params) => API.get('/quota-requests', { params }),
   reviewRequest: (id, data) => API.patch(`/quota-requests/${id}/review`, data)
+};
+
+export const emergencyService = {
+  getCases: (params) => API.get('/emergency', { params }),
+  createCase: (data) => API.post('/emergency', data),
+  updateCase: (id, data) => API.patch(`/emergency/${id}`, data),
+  deleteCase: (id) => API.delete(`/emergency/${id}`)
+};
+
+export const radiologyService = {
+  getOrders: (params) => API.get('/radiology', { params }),
+  createOrder: (data) => API.post('/radiology', data),
+  updateOrder: (id, data) => API.patch(`/radiology/${id}`, data),
+  deleteOrder: (id) => API.delete(`/radiology/${id}`)
+};
+
+export const otService = {
+  getSurgeries: (params) => API.get('/ot', { params }),
+  createSurgery: (data) => API.post('/ot', data),
+  updateSurgery: (id, data) => API.patch(`/ot/${id}`, data),
+  deleteSurgery: (id) => API.delete(`/ot/${id}`)
+};
+
+export const billingService = {
+  getInvoices: (params) => API.get('/billing', { params }),
+  createInvoice: (data) => API.post('/billing', data),
+  updateInvoice: (id, data) => API.patch(`/billing/${id}`, data),
+  recordPayment: (id, data) => API.post(`/billing/${id}/payment`, data),
+  refundInvoice: (id, data) => API.post(`/billing/${id}/refund`, data),
+  deleteInvoice: (id) => API.delete(`/billing/${id}`)
+};
+
+export const accountsService = {
+  getEntries: (params) => API.get('/accounts', { params }),
+  createEntry: (data) => API.post('/accounts', data),
+  deleteEntry: (id) => API.delete(`/accounts/${id}`)
+};
+
+export const insuranceService = {
+  getClaims: (params) => API.get('/insurance', { params }),
+  createClaim: (data) => API.post('/insurance', data),
+  updateClaim: (id, data) => API.patch(`/insurance/${id}`, data),
+  deleteClaim: (id) => API.delete(`/insurance/${id}`)
+};
+
+export const nursingService = {
+  getNotes: (params) => API.get('/nursing', { params }),
+  createNote: (data) => API.post('/nursing', data),
+  updateNote: (id, data) => API.patch(`/nursing/${id}`, data),
+  getMyAssignments: (params) => API.get('/nursing/assignments', { params }),
+  getDutyRoster: (params) => API.get('/nursing/roster', { params }),
+  createDutyRoster: (data) => API.post('/nursing/roster', data),
+  updateDutyRoster: (id, data) => API.patch(`/nursing/roster/${id}`, data),
+  deleteDutyRoster: (id) => API.delete(`/nursing/roster/${id}`),
+  deleteNote: (id) => API.delete(`/nursing/${id}`)
+};
+
+export const bloodBankService = {
+  getUnits: (params) => API.get('/blood-bank', { params }),
+  createUnit: (data) => API.post('/blood-bank', data),
+  updateUnit: (id, data) => API.patch(`/blood-bank/${id}`, data),
+  deleteUnit: (id) => API.delete(`/blood-bank/${id}`)
+};
+
+export const ambulanceService = {
+  getTrips: (params) => API.get('/ambulance', { params }),
+  createTrip: (data) => API.post('/ambulance', data),
+  updateTrip: (id, data) => API.patch(`/ambulance/${id}`, data),
+  deleteTrip: (id) => API.delete(`/ambulance/${id}`)
+};
+
+export const inventoryService = {
+  getItems: (params) => API.get('/inventory', { params }),
+  createItem: (data) => API.post('/inventory', data),
+  updateItem: (id, data) => API.patch(`/inventory/${id}`, data),
+  deleteItem: (id) => API.delete(`/inventory/${id}`)
+};
+
+export const hrService = {
+  getEmployees: (params) => API.get('/hr', { params }),
+  createEmployee: (data) => API.post('/hr', data),
+  updateEmployee: (id, data) => API.patch(`/hr/${id}`, data),
+  deleteEmployee: (id) => API.delete(`/hr/${id}`),
+  getAttendance: (params) => API.get('/hr/attendance', { params }),
+  recordAttendance: (data) => API.post('/hr/attendance', data),
+  getLeaves: (params) => API.get('/hr/leaves', { params }),
+  createLeave: (data) => API.post('/hr/leaves', data),
+  reviewLeave: (id, data) => API.patch(`/hr/leaves/${id}/review`, data),
+  getPayroll: (params) => API.get('/hr/payroll', { params }),
+  generatePayroll: (data) => API.post('/hr/payroll/generate', data),
+  updatePayroll: (id, data) => API.patch(`/hr/payroll/${id}`, data)
+};
+
+export const notificationService = {
+  getNotifications: (params) => API.get('/notifications', { params }),
+  sendNotification: (data) => API.post('/notifications', data),
+  deleteNotification: (id) => API.delete(`/notifications/${id}`)
 };
 
 export default API;

@@ -71,23 +71,35 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           clinicalItems.push({ name: 'Departments', path: '/admin/departments', icon: MdDomain });
         }
         if (perms.canManageBeds !== false) {
-          clinicalItems.push({ name: 'Department Beds', path: '/admin/beds', icon: MdHotel });
+          clinicalItems.push({ name: 'IPD & Ward Management', path: '/admin/ipd', icon: MdHotel });
         }
         if (perms.canManagePatients !== false) {
           clinicalItems.push({ name: 'Patient Directory', path: '/admin/patients', icon: MdPerson });
         }
         if (perms.canManageAppointments !== false) {
-          clinicalItems.push({ name: 'Appointments Docket', path: '/admin/appointments', icon: MdEventNote });
+          clinicalItems.push({ name: 'OPD Management', path: '/admin/opd', icon: MdEventNote });
         }
+        clinicalItems.push({ name: 'Emergency & Triage', path: '/admin/emergency', icon: MdLocalHospital });
+        clinicalItems.push({ name: 'OT Management', path: '/admin/ot', icon: MdAssignment });
+        clinicalItems.push({ name: 'Nursing Care', path: '/admin/nursing', icon: MdLocalHospital });
+        clinicalItems.push({ name: 'Blood Bank', path: '/admin/blood-bank', icon: MdBiotech });
+        clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
+        clinicalItems.push({ name: 'Inventory & Stock', path: '/admin/inventory', icon: MdAssignment });
 
         const diagnosticItems = [];
         if (perms.canManageLabs !== false) {
           diagnosticItems.push({ name: 'Laboratory Suite', path: '/admin/laboratory', icon: MdBiotech });
         }
+        diagnosticItems.push({ name: 'Radiology & Imaging', path: '/admin/radiology', icon: MdBiotech });
         if (perms.canManageStaffs !== false || perms.canManageDoctors !== false) {
           diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
         }
         diagnosticItems.push({ name: 'Reports & Audit', path: '/admin/reports', icon: MdBarChart });
+        diagnosticItems.push({ name: 'Billing & Invoices', path: '/admin/billing', icon: MdAssignment });
+        diagnosticItems.push({ name: 'Accounts Ledger', path: '/admin/accounts', icon: MdBarChart });
+        diagnosticItems.push({ name: 'Insurance & TPA', path: '/admin/insurance', icon: MdAssignment });
+        diagnosticItems.push({ name: 'HR & Payroll', path: '/admin/hr', icon: MdPeople });
+        diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
         diagnosticItems.push({ name: 'Quota Inquiries', path: '/admin/quota-requests', icon: MdAssignment });
         if (perms.canManageSettings !== false) {
           diagnosticItems.push({ name: 'Hospital Settings', path: '/admin/settings', icon: MdSettings });
@@ -158,7 +170,8 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
               { name: 'Dashboard', path: '/patient/dashboard', icon: MdDashboard },
               { name: 'Find Doctors', path: '/patient/doctors', icon: MdLocalHospital },
               { name: 'Book Appointment', path: '/patient/book', icon: MdEventNote },
-              { name: 'My Appointments', path: '/patient/appointments', icon: MdSchedule }
+              { name: 'My Appointments', path: '/patient/appointments', icon: MdSchedule },
+              { name: 'My Billing', path: '/patient/billing', icon: MdAssignment }
             ]
           },
           {
@@ -172,6 +185,23 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             title: 'My Account',
             items: [
               { name: 'Profile & Settings', path: '/patient/profile', icon: MdPerson }
+            ]
+          }
+        ];
+      case 'nurse':
+        return [
+          {
+            title: 'Nursing Console',
+            items: [
+              { name: 'Dashboard', path: '/nurse/dashboard', icon: MdDashboard },
+              { name: 'Care Records', path: '/nurse/care', icon: MdLocalHospital },
+              { name: 'Duty Roster', path: '/nurse/roster', icon: MdSchedule }
+            ]
+          },
+          {
+            title: 'My Account',
+            items: [
+              { name: 'Profile', path: '/nurse/profile', icon: MdPerson }
             ]
           }
         ];

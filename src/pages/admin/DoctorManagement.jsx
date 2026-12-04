@@ -10,6 +10,7 @@ import ActionBtn from '../../components/common/ActionButtons';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CredentialsSuccessModal from '../../components/common/CredentialsSuccessModal';
 import UserProfileModal from '../../components/common/UserProfileModal';
+import SearchableSelect from '../../components/common/SearchableSelect';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
 import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import {
@@ -50,6 +51,7 @@ const DoctorManagement = () => {
   // Search & Filter
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
 
@@ -104,7 +106,7 @@ const DoctorManagement = () => {
   const fetchDoctors = async () => {
     try {
       setLoading(true);
-      const res = await doctorService.getDoctors();
+      const res = await doctorService.getDoctors({ status: statusFilter });
       setDoctors(res.data.doctors);
       setFilteredDoctors(res.data.doctors);
     } catch (err) {
@@ -115,15 +117,21 @@ const DoctorManagement = () => {
   };
 
   useEffect(() => {
-    fetchDoctors();
     fetchDepartments();
   }, []);
+
+  useEffect(() => {
+    fetchDoctors();
+  }, [statusFilter]);
 
   // Filter effect
   useEffect(() => {
     let list = [...doctors];
     if (deptFilter !== 'All') {
       list = list.filter(d => d.department?.toLowerCase() === deptFilter.toLowerCase());
+    }
+    if (statusFilter !== 'All') {
+      list = list.filter(d => (d.user?.status || 'active') === statusFilter);
     }
     if (search.trim()) {
       const term = search.toLowerCase();
@@ -136,7 +144,7 @@ const DoctorManagement = () => {
       );
     }
     setFilteredDoctors(list);
-  }, [search, deptFilter, doctors]);
+  }, [search, deptFilter, statusFilter, doctors]);
 
   // Handle Add Doctor
   const handleAddDoctor = async (e) => {
@@ -427,7 +435,7 @@ const DoctorManagement = () => {
       <GlassCard>
         {/* Search & Filter Toolbar */}
         <div className="row g-3 align-items-center mb-3">
-          <div className="col-12 col-md-5">
+          <div className="col-12 col-md-4">
             <div className="input-group">
               <span className="input-group-text bg-white border-end-0" style={{ borderColor: 'var(--border-subtle)' }}>
                 <IoSearchOutline color="var(--text-secondary)" />
@@ -456,7 +464,19 @@ const DoctorManagement = () => {
             </select>
           </div>
 
-          <div className="col-6 col-md-2 text-center" style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+          <div className="col-6 col-md-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="form-select-custom"
+            >
+              <option value="All">Account: All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          <div className="col-6 col-md-1 text-center" style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             Total: <strong>{filteredDoctors.length}</strong>
           </div>
 
@@ -786,18 +806,19 @@ const DoctorManagement = () => {
             <div className="col-12 col-md-6">
               <label className="form-label-custom">Hospital Department <span className="req-star" style={{ color: "#ef4444" }}>*</span></label>
               {departments.length > 0 ? (
-                <select
+                <SearchableSelect
+                  required
                   value={newDoctor.department}
                   onChange={(e) => setNewDoctor({ ...newDoctor, department: e.target.value })}
-                  className="form-select-custom"
-                  required
-                >
-                  {departments.map((dept) => (
-                    <option key={dept._id} value={dept.name}>
-                      {dept.name} ({dept.code || 'DEPT'})
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Select department"
+                  options={departments.map((dept) => ({
+                    value: dept.name,
+                    label: `${dept.name} (${dept.code || 'DEPT'})`
+                  }))}
+                  getOptionValue={(option) => option.value}
+                  getOptionLabel={(option) => option.label}
+                  emptyText="No department found"
+                />
               ) : (
                 <input
                   type="text"
